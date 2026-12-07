@@ -1,7 +1,7 @@
 /**
- * The 3D hero: a glowing particle-network wave (like the title slide), a starfield,
- * a clinostat petri dish whose roots are grown by the same plant model as the simulator,
- * and floating "seeds" that drop when Earth gravity is switched on.
+ * The 3D hero: a glowing particle-network wave (like the title slide), a starfield and a
+ * clinostat petri dish turning at 12 RPM. Inside it, glowing seedlings wave their roots in
+ * every direction (they never find "down") while specks of light swirl round the middle.
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -10,11 +10,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mulberry32 } from '../lib/random';
 import { visibleLoop, reducedMotion } from '../lib/motion';
-import { DEFAULT_PARAMS, DISH_R_MM, simulateDish, type Organ } from '../physics/plantModel';
-
-export interface HeroScene {
-  setGravity(on: boolean): void;
-}
 
 const WAVE_NX = 64;
 const WAVE_NZ = 22;
@@ -44,13 +39,13 @@ function waveY(x: number, z: number, t: number): number {
   );
 }
 
-export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScene | null {
+export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): void {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch {
     host.classList.add('no-webgl');
-    return null;
+    return;
   }
   const still = reducedMotion();
   let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -166,7 +161,6 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   scene.add(rig);
 
   const DISH_R = 2.05;
-  const mmToU = DISH_R / DISH_R_MM;
 
   // servo + mount (behind the dish)
   const servo = new THREE.Mesh(
@@ -198,7 +192,7 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   glass.position.z = 0.1;
   const agar = new THREE.Mesh(
     new THREE.CylinderGeometry(DISH_R - 0.04, DISH_R - 0.04, 0.12, 96),
-    new THREE.MeshStandardMaterial({ color: 0x55683c, emissive: 0x0b1206, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false }),
+    new THREE.MeshStandardMaterial({ color: 0x163a36, emissive: 0x041210, transparent: true, opacity: 0.6, roughness: 0.35, depthWrite: false }),
   );
   agar.rotation.x = Math.PI / 2;
   agar.position.z = 0.02;
@@ -225,51 +219,156 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   arrowShape.lineTo(-0.07, -0.05);
   arrowShape.closePath();
   const arrowMesh = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape), new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true, opacity: 0.85 }));
-  arrowMesh.position.set(0, -1.45, 0.09);
+  arrowMesh.position.set(0, -1.5, 0.09);
+  arrowMesh.scale.setScalar(0.8);
   spinner.add(arrowMesh);
 
-  // plants grown by the real model (clinostat at 12 RPM)
-  const run = simulateDish({ id: 3, name: 'Clinostat', short: 'Clinostat', setup: { kind: 'clinostat', rpm: 12 } }, { ...DEFAULT_PARAMS, seed: 25 });
-  const growing: { mesh: THREE.Mesh; start: number; end: number }[] = [];
-  const rootMat = new THREE.MeshBasicMaterial({ color: 0xf4f1e2 });
-  const shootMat = new THREE.MeshBasicMaterial({ color: 0x5ef08a });
-  const seedMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.6, emissive: 0x2a1405 });
-  const toCurve = (o: Organ, z: number): THREE.CatmullRomCurve3 | null => {
-    if (o.x.length < 3) return null;
-    const pts: THREE.Vector3[] = [];
-    const stride = Math.max(1, Math.floor(o.x.length / 40));
-    for (let i = 0; i < o.x.length; i += stride) pts.push(new THREE.Vector3(o.x[i] * mmToU, -o.y[i] * mmToU, z));
-    const last = o.x.length - 1;
-    pts.push(new THREE.Vector3(o.x[last] * mmToU, -o.y[last] * mmToU, z));
-    return new THREE.CatmullRomCurve3(pts);
-  };
-  for (const p of run.plants) {
-    const seed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), seedMat);
-    seed.scale.set(1.5, 1, 1);
-    seed.rotation.z = -p.seedAngle;
-    seed.position.set(p.sx * mmToU, -p.sy * mmToU, 0.12);
-    spinner.add(seed);
-    const rc = toCurve(p.root, 0.11);
-    if (rc) {
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(rc, 64, 0.024, 6, false), rootMat);
-      spinner.add(mesh);
-      growing.push({ mesh, start: p.germH, end: p.root.t[p.root.t.length - 1] });
-    }
-    const sc = toCurve(p.shoot, 0.13);
-    if (sc) {
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(sc, 24, 0.03, 6, false), shootMat);
-      spinner.add(mesh);
-      growing.push({ mesh, start: p.shoot.t[0], end: p.shoot.t[p.shoot.t.length - 1] });
-    }
+  // tick marks round the rim make the turn easy to see
+  const tickMat = new THREE.MeshBasicMaterial({ color: 0x8fdcff });
+  const tickMatMajor = new THREE.MeshBasicMaterial({ color: 0xffd28a });
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const major = i % 9 === 0;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(major ? 0.05 : 0.025, major ? 0.26 : 0.13, 0.02), major ? tickMatMajor : tickMat);
+    const r = DISH_R - (major ? 0.2 : 0.13);
+    tick.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.24);
+    tick.rotation.z = a - Math.PI / 2;
+    spinner.add(tick);
   }
-  const setGrowth = (hours: number): void => {
-    for (const g of growing) {
-      const idx = g.mesh.geometry.index;
-      if (!idx) continue;
-      const u = Math.max(0, Math.min(1, (hours - g.start) / Math.max(0.1, g.end - g.start)));
-      g.mesh.geometry.setDrawRange(0, Math.floor((idx.count * u) / 6) * 6);
+
+  /* ---------------- inside the dish: glowing seedlings that never find "down" ---------------- */
+  interface GlowPoints {
+    pts: THREE.Points;
+    pos: Float32Array;
+    col: Float32Array;
+    posAttr: THREE.BufferAttribute;
+    colAttr: THREE.BufferAttribute;
+  }
+  const glowPoints = (count: number, size: number): GlowPoints => {
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+    const colAttr = new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', posAttr);
+    geo.setAttribute('color', colAttr);
+    const pts = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ size, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    pts.frustumCulled = false;
+    return { pts, pos, col, posAttr, colAttr };
+  };
+  const flush = (g: GlowPoints): void => {
+    g.posAttr.needsUpdate = true;
+    g.colAttr.needsUpdate = true;
+  };
+
+  const SEEDS = 9; // the same as each real dish
+  const ROOT_SEG = 26;
+  const SHOOT_SEG = 12;
+  interface Sprout {
+    x: number;
+    y: number;
+    dir: number;
+    curl: number;
+    len: number;
+    phase: number;
+  }
+  const sprouts: Sprout[] = [];
+  for (let i = 0; i < SEEDS; i++) {
+    const a = (i / SEEDS) * Math.PI * 2 + (rng() - 0.5) * 0.4;
+    const r = 0.3 + rng() * 0.45;
+    sprouts.push({
+      x: Math.cos(a) * r,
+      y: Math.sin(a) * r,
+      dir: rng() * Math.PI * 2, // every root heads its own way: no steady "down"
+      curl: (rng() - 0.5) * 2.4,
+      len: 0.75 + rng() * 0.3,
+      phase: rng() * 10,
+    });
+  }
+  const roots = glowPoints(SEEDS * ROOT_SEG, 0.19);
+  const shoots = glowPoints(SEEDS * SHOOT_SEG, 0.2);
+  const seedPts = glowPoints(SEEDS, 0.42);
+  spinner.add(roots.pts, shoots.pts, seedPts.pts);
+  const ROOT_C = new THREE.Color(0xffe2a8);
+  const SHOOT_C = new THREE.Color(0x4dff8f);
+  const SEED_C = new THREE.Color(0xffb547);
+
+  // one wandering strand: leaves the seed, bends more along its length and sways; the tip glows
+  const strand = (g: GlowPoints, base: number, n: number, s: Sprout, dir: number, len: number, curl: number, t: number, c: THREE.Color, z: number): void => {
+    let x = s.x;
+    let y = s.y;
+    const step = len / n;
+    for (let k = 0; k < n; k++) {
+      const u = k / (n - 1);
+      const a = dir + curl * u + Math.sin(t * 0.9 + s.phase + u * 4) * 0.55 * u;
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+      const i = (base + k) * 3;
+      g.pos[i] = x;
+      g.pos[i + 1] = y;
+      g.pos[i + 2] = z;
+      const b = (0.25 + 0.75 * u) * (0.8 + 0.2 * Math.sin(t * 2.2 + s.phase * 3 + u * 6));
+      g.col[i] = c.r * b;
+      g.col[i + 1] = c.g * b;
+      g.col[i + 2] = c.b * b;
     }
   };
+  const updateSeedlings = (t: number, grow: number): void => {
+    sprouts.forEach((s, j) => {
+      const reach = grow * (0.9 + 0.1 * Math.sin(t * 0.7 + s.phase));
+      strand(roots, j * ROOT_SEG, ROOT_SEG, s, s.dir, s.len * reach, s.curl, t, ROOT_C, 0.14);
+      strand(shoots, j * SHOOT_SEG, SHOOT_SEG, s, s.dir + Math.PI, s.len * 0.42 * reach, -s.curl * 0.8, t * 1.2, SHOOT_C, 0.16);
+      const i = j * 3;
+      seedPts.pos[i] = s.x;
+      seedPts.pos[i + 1] = s.y;
+      seedPts.pos[i + 2] = 0.15;
+      const p = 0.65 + 0.35 * Math.sin(t * 1.6 + s.phase * 2);
+      seedPts.col[i] = SEED_C.r * p;
+      seedPts.col[i + 1] = SEED_C.g * p;
+      seedPts.col[i + 2] = SEED_C.b * p;
+    });
+    flush(roots);
+    flush(shoots);
+    flush(seedPts);
+  };
+
+  // specks of light swirling round the middle, the other way to the dish, faster near the centre
+  const SWIRL = 110;
+  const swirl = glowPoints(SWIRL, 0.13);
+  const specks = Array.from({ length: SWIRL }, () => ({
+    a: rng() * Math.PI * 2,
+    r: 0.15 + Math.pow(rng(), 0.7) * 1.55,
+    w: 0.25 + rng() * 0.5,
+    z: 0.05 + rng() * 0.3,
+    ph: rng() * 10,
+  }));
+  rig.add(swirl.pts);
+  const SWIRL_C = new THREE.Color(0x8fe9ff);
+  const updateSwirl = (t: number, dt: number): void => {
+    specks.forEach((p, i) => {
+      p.a += p.w * dt * (0.6 + 0.8 / (p.r + 0.5));
+      const r = p.r + Math.sin(t * 0.8 + p.ph) * 0.08;
+      swirl.pos[i * 3] = Math.cos(p.a) * r;
+      swirl.pos[i * 3 + 1] = Math.sin(p.a) * r;
+      swirl.pos[i * 3 + 2] = p.z;
+      const b = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.5 + p.ph), 2);
+      swirl.col[i * 3] = SWIRL_C.r * b;
+      swirl.col[i * 3 + 1] = SWIRL_C.g * b;
+      swirl.col[i * 3 + 2] = SWIRL_C.b * b;
+    });
+    flush(swirl);
+  };
+
+  // a soft glow that breathes in the centre of the dish
+  const core = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: sprite, color: 0x3fd0ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  core.scale.setScalar(2.6);
+  core.position.z = 0.1;
+  rig.add(core);
 
   // orbit ring + satellite
   const ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.008, 6, 200), new THREE.MeshBasicMaterial({ color: 0x3aa8ff, transparent: true, opacity: 0.55 }));
@@ -285,7 +384,7 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   blue.position.set(0, 0, 2.5);
   rig.add(blue);
 
-  /* ---------------- floating seeds (motes) ---------------- */
+  /* ---------------- floating specks of dust ---------------- */
   const MOTES = 140;
   const mPos = new Float32Array(MOTES * 3);
   const mVel = new Float32Array(MOTES * 3);
@@ -306,33 +405,24 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
     new THREE.PointsMaterial({ size: 0.22, map: sprite, color: 0xc8ffd9, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   scene.add(motes);
-  let gravityOn = false;
 
   const updateMotes = (dt: number, t: number): void => {
     for (let i = 0; i < MOTES; i++) {
       const ix = i * 3;
+      // gentle drift, like dust on the ISS
       let vx = mVel[ix];
       let vy = mVel[ix + 1];
       let vz = mVel[ix + 2];
-      if (gravityOn) {
-        vy -= 9 * dt;
-      } else {
-        // gentle drift, like dust on the ISS
-        vx += (Math.sin(t * 0.7 + i) * 0.04 - vx * 0.4) * dt;
-        vy += (Math.cos(t * 0.5 + i * 1.7) * 0.04 - vy * 0.6) * dt;
-        vz += (Math.sin(t * 0.3 + i * 2.3) * 0.03 - vz * 0.4) * dt;
-      }
+      vx += (Math.sin(t * 0.7 + i) * 0.04 - vx * 0.4) * dt;
+      vy += (Math.cos(t * 0.5 + i * 1.7) * 0.04 - vy * 0.6) * dt;
+      vz += (Math.sin(t * 0.3 + i * 2.3) * 0.03 - vz * 0.4) * dt;
       let x = mPos[ix] + vx * dt;
       let y = mPos[ix + 1] + vy * dt;
-      let z = mPos[ix + 2] + vz * dt;
+      const z = mPos[ix + 2] + vz * dt;
       const floor = waveY(x, z, t) + 0.15;
       if (y < floor) {
         y = floor;
-        if (gravityOn) {
-          vy = Math.abs(vy) * 0.35;
-          vx *= 0.8;
-          vz *= 0.8;
-        } else vy = Math.abs(vy) + 0.3;
+        vy = Math.abs(vy) + 0.3;
       }
       if (y > 8) vy -= 0.2 * dt;
       if (x < -16) x += 32;
@@ -359,7 +449,6 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
 
   let layoutWide = true;
   let baseY = 0.5;
-  const tmpCam = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
   const resize = (): void => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -374,8 +463,8 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
       rig.position.set(Math.min(6.8, 2.9 + camera.aspect * 1.75), baseY, 0);
       rig.scale.setScalar(0.9);
     } else {
-      // Phones and tablets: pin the dish to the top of the hero at a fixed size so the
-      // gravity switch (placed by CSS with the same numbers) sits right underneath it.
+      // Phones and tablets: pin the dish to the top of the hero at a fixed size; the CSS
+      // leaves the same space above the text (82px + a radius of min(150px, 24vw)).
       const r = Math.min(150, w * 0.24);
       const cy = 82 + r;
       const ppu = h / (2 * 16 * Math.tan(THREE.MathUtils.degToRad(24)));
@@ -383,16 +472,6 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
       rig.position.set(0, baseY, -3);
       rig.scale.setScalar(r / (DISH_R * ppu));
     }
-    // Tell the page where the dish is, so the gravity switch can sit under it.
-    tmpCam.aspect = camera.aspect;
-    tmpCam.position.set(0, 0.6, 13);
-    tmpCam.lookAt(lookAt);
-    tmpCam.updateProjectionMatrix();
-    tmpCam.updateMatrixWorld();
-    const c = rig.position.clone().project(tmpCam);
-    const b = rig.position.clone().add(new THREE.Vector3(0, -DISH_R * rig.scale.x, 0)).project(tmpCam);
-    host.style.setProperty('--dish-x', `${((c.x + 1) / 2) * w}px`);
-    host.style.setProperty('--dish-bottom', `${((1 - b.y) / 2) * h}px`);
   };
   resize();
   new ResizeObserver(resize).observe(host);
@@ -413,7 +492,6 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   let spin = 0;
   let frames = 0;
   let slowFrames = 0;
-  const growStart = 0.6;
   const render = (): void => {
     if (useBloom) composer.render();
     else renderer.render(scene, camera);
@@ -421,13 +499,14 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
 
   if (still) {
     updateWave(2);
-    setGrowth(200);
+    updateSeedlings(4, 1);
+    updateSwirl(0, 0);
     spinner.rotation.z = 0.4;
     sat.position.set(3.25, 0, 0).applyEuler(ring.rotation);
     render();
     new ResizeObserver(() => render()).observe(host);
   } else {
-    setGrowth(14);
+    updateSeedlings(0, 0);
     visibleLoop(host, (dt) => {
       time += dt;
       frames++;
@@ -444,8 +523,13 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
       // 12 RPM = one turn every 5 s, the same speed as the real clinostat
       spin -= dt * ((12 * 2 * Math.PI) / 60);
       spinner.rotation.z = spin;
-      // roots grow over ~14 s (80 h of growth)
-      setGrowth(14 + Math.max(0, time - growStart) * 6);
+      // the seedlings sprout over the first few seconds, then keep waving
+      const grow = Math.min(1, Math.max(0, time - 0.4) / 2.6);
+      updateSeedlings(time, 1 - Math.pow(1 - grow, 3));
+      updateSwirl(time, dt);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 1.3);
+      core.material.opacity = 0.3 + 0.2 * pulse;
+      core.scale.setScalar(2.4 + 0.35 * pulse);
       const a = time * 0.6;
       sat.position.set(Math.cos(a) * 3.25, Math.sin(a) * 3.25, 0).applyEuler(ring.rotation);
       rig.position.y = baseY + Math.sin(time * 0.6) * (layoutWide ? 0.15 : 0.06);
@@ -458,17 +542,4 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
       render();
     });
   }
-
-  return {
-    setGravity(on: boolean) {
-      gravityOn = on;
-      if (!on) {
-        for (let i = 0; i < MOTES; i++) mVel[i * 3 + 1] = 0.4 + Math.random() * 0.9;
-      }
-      if (still) {
-        updateMotes(5, 2);
-        render();
-      }
-    },
-  };
 }

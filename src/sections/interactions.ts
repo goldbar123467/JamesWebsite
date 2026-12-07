@@ -4,7 +4,6 @@ import { $, $$, esc, svgEl } from '../lib/dom';
 import { icon } from '../lib/icons';
 import { reducedMotion } from '../lib/motion';
 import { DISH_COLORS, restartExperiment } from '../sims/experimentSim';
-import type { HeroScene } from './hero3d';
 import { NAV } from './sections';
 
 /* ───────────── nav: progress bar, scroll-spy, mobile menu ───────────── */
@@ -47,33 +46,9 @@ export function initNav(): void {
   });
 }
 
-/* ───────────── hero: gravity switch, scroll fade ───────────── */
-export function initHeroUi(scene: HeroScene | null): void {
+/* ───────────── hero: scroll fade ───────────── */
+export function initHeroUi(): void {
   const hero = $('.hero');
-  const sw = $<HTMLButtonElement>('.gswitch', hero);
-  const gOut = $('[data-g]', hero);
-  let g = 0;
-  let target = 0;
-  let raf = 0;
-  const animateG = (): void => {
-    g += (target - g) * 0.12;
-    if (Math.abs(target - g) < 0.004) g = target;
-    gOut.textContent = g.toFixed(2);
-    raf = g === target ? 0 : requestAnimationFrame(animateG);
-  };
-  sw.addEventListener('click', () => {
-    const on = sw.getAttribute('aria-checked') !== 'true';
-    sw.setAttribute('aria-checked', String(on));
-    $('.gswitch-state', sw).textContent = on ? 'ON' : 'OFF';
-    $('.g-hint', hero).textContent = on
-      ? 'Gravity is on: everything falls to the bottom.'
-      : 'Flip it and watch the floating seeds fall.';
-    hero.classList.toggle('g-on', on);
-    target = on ? 1 : 0;
-    if (!raf) raf = requestAnimationFrame(animateG);
-    scene?.setGravity(on);
-  });
-
   const content = $('.hero-content', hero);
   window.addEventListener(
     'scroll',

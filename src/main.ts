@@ -43,14 +43,14 @@ safely('experiment', initExperimentSim);
 const hero = $('.hero');
 import('./sections/hero3d')
   .then(({ initHero }) => {
-    const scene = initHero($<HTMLCanvasElement>('.hero-canvas', hero), hero);
-    initHeroUi(scene);
+    initHero($<HTMLCanvasElement>('.hero-canvas', hero), hero);
+    initHeroUi();
     hero.classList.add('is-ready');
   })
   .catch((err) => {
     console.error('[hero] 3D scene failed', err);
     hero.classList.add('no-webgl', 'is-ready');
-    initHeroUi(null);
+    initHeroUi();
   });
 
 // Jump to a #section in the URL after content is rendered.

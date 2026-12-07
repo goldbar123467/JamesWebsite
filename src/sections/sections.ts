@@ -105,14 +105,6 @@ export function heroMarkup(): string {
         <a class="btn btn-ghost btn-lg" href="#prototype">${icon('chip')}Meet the prototype</a>
       </div>
     </div>
-    <div class="hero-gravity">
-      <button class="gswitch" role="switch" aria-checked="false" aria-label="Earth gravity">
-        <span class="gswitch-track"><span class="gswitch-thumb"></span></span>
-        <span class="gswitch-text"><span class="gswitch-label">Earth gravity</span><span class="gswitch-state">OFF</span></span>
-      </button>
-      <div class="g-read" aria-live="polite"><strong data-g>0.00</strong><span>g</span></div>
-      <p class="g-hint">Flip it and watch the floating seeds fall.</p>
-    </div>
     <div class="hero-hud" aria-hidden="true">
       <span class="hud-corner tl"></span><span class="hud-corner tr"></span><span class="hud-corner bl"></span><span class="hud-corner br"></span>
     </div>
