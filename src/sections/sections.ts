@@ -125,7 +125,7 @@ export function heroMarkup(): string {
 function abstractSection(): string {
   return `
   <section class="section" id="abstract">
-    ${head('01', 'Abstract', 'My Abstract')}
+    ${head('01', 'In one minute', 'My Abstract')}
     <div class="abstract-grid">
       <p class="lead reveal">${esc(abstract)}</p>
       <div class="stats reveal">
@@ -151,10 +151,10 @@ function questionSection(): string {
   const qWords = words.map((w, i) => `<span style="--i:${i}"${cls(w, i)}>${esc(w)}</span>`).join(' ');
   return `
   <section class="section" id="question">
-    ${head('02', 'The question', 'My Question')}
+    ${head('02', 'What I wanted to find out', 'My Question')}
     <blockquote class="big-question reveal"><p>${qWords}</p></blockquote>
     <div class="hypo" id="hypothesis">
-      ${head('03', 'The hypothesis', 'My Hypothesis')}
+      ${head('03', 'What I predicted', 'My Hypothesis')}
       <div class="hypo-grid">
         <div class="hypo-card reveal">
           <p class="hypo-if">${esc(hypothesis.ifThen)}</p>
@@ -186,14 +186,14 @@ function researchSection(): string {
   const ways = [
     { name: 'Drop tower', secs: 5, label: '≈ 5 s', note: 'A capsule falls down a tall shaft (NASA’s tallest gives about 5 s).' },
     { name: 'Parabolic flight', secs: 25, label: '20–25 s', note: 'A plane flies up-and-over arcs; passengers float at the top of each one.' },
-    { name: 'Clinostat (simulated)', secs: 3.5 * 86400, label: 'days', note: 'Doesn’t remove gravity: keeps turning so its direction averages out. Great for slow-growing plants.' },
-    { name: 'Space station', secs: 182 * 86400, label: 'months', note: 'Real, continuous free fall. Astronauts often stay about 6 months.' },
+    { name: 'Clinostat (simulated)', secs: (80 / 24) * 86400, label: '≈ 3 days (my run)', note: 'Doesn’t remove gravity: keeps turning so its direction averages out. Great for slow-growing plants.' },
+    { name: 'Space station', secs: 182 * 86400, label: '≈ 6 months', note: 'Real, continuous free fall. Astronauts often stay about 6 months.' },
   ];
-  const max = Math.log10(ways[3].secs);
+  const max = Math.log10(365 * 86400); // axis runs from 1 second to 1 year
   const min = 0; // log10(1 s)
   return `
   <section class="section" id="research">
-    ${head('04', 'Background', 'My Background Research', esc(background.definition))}
+    ${head('04', 'The science behind it', 'My Background Research', esc(background.definition))}
     <div class="fact-grid">
       ${background.facts
         .map(
@@ -230,6 +230,7 @@ function researchSection(): string {
           ['1 hour', 3600],
           ['1 day', 86400],
           ['1 month', 30 * 86400],
+          ['1 year', 365 * 86400],
         ]
           .map(([l, s]) => `<span style="left:${(((Math.log10(Number(s)) - min) / (max - min)) * 100).toFixed(1)}%">${l}</span>`)
           .join('')}</div>

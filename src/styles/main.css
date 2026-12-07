@@ -1137,7 +1137,7 @@ input[type='range']::-moz-range-thumb {
   position: relative;
   max-width: var(--max);
   margin: 0 auto;
-  padding: clamp(80px, 11vw, 140px) clamp(18px, 4vw, 32px) 20px;
+  padding: clamp(64px, 8vw, 112px) clamp(18px, 4vw, 32px) 20px;
 }
 
 .section-wide {
@@ -1785,6 +1785,10 @@ input[type='range']::-moz-range-thumb {
   justify-content: flex-start;
 }
 
+.way-axis span:last-child {
+  justify-content: flex-end;
+}
+
 .ways-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2220,9 +2224,21 @@ input[type='range']::-moz-range-thumb {
 
 .tweaks-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
   margin-top: 16px;
+}
+
+/* a long option must not widen the column */
+.tweaks-grid select {
+  width: 100%;
+  min-width: 0;
+}
+
+.tweaks-grid .field-check .field-hint {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.45;
 }
 
 .tweaks-grid .btn svg {
@@ -4610,7 +4626,7 @@ body.kiosk .kiosk-bar * {
   }
 
   .tweaks-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hypo-card {
@@ -4640,7 +4656,7 @@ body.kiosk .kiosk-bar * {
   .wire-list,
   .q-opts,
   .next ol {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .predictions {
