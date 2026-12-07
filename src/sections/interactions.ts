@@ -174,7 +174,7 @@ export function initQuiz(): void {
               .filter(({ i }) => root.querySelector(`.q[data-q="${i}"] .q-opt.is-wrong`) !== null);
             $('[data-out="review"]', box).innerHTML = missed.length
               ? `<p class="qs-title">Worth another look</p><ul>${missed
-                  .map(({ q, i }) => `<li><span class="q-n">${i + 1}</span><a href="#${q.see.id}">${esc(q.see.label)}</a></li>`)
+                  .map(({ q, i }) => `<li><span class="q-n">${i + 1}</span><span class="qs-topic">${esc(q.topic)}</span><a href="#${q.see.id}">See ${esc(q.see.label)}</a></li>`)
                   .join('')}</ul>`
               : '<p class="qs-title">Nothing to review</p><p class="qs-none">You got every one. Try the clinostat sim at 120 RPM and see the fake gravity for yourself.</p>';
             $('[data-act="retry"]', box).addEventListener('click', render);

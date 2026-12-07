@@ -310,13 +310,13 @@ export function prototypeMarkup(): string {
     </div>
   </div>
 
-  <div class="wiring-card reveal">
-    <h3>Wiring</h3>
+  <details class="wiring-card reveal" open>
+    <summary><h3>Wiring</h3><span class="wiring-count">${WIRES.length} connections</span></summary>
     <p class="muted">Hover or tap a connection to light up its wire.</p>
     <ul class="wire-list">
       ${WIRES.map((w) => `<li data-wire="${w.id}" tabindex="0"><i style="background:${w.color}"></i><span><strong>${esc(w.from)}</strong> → ${esc(w.to)}<small>${esc(w.why)}</small></span></li>`).join('')}
     </ul>
-  </div>
+  </details>
 
   <div class="code-card reveal">
     <header>
@@ -344,6 +344,9 @@ interface SerialLike {
 
 export function initPrototype(): void {
   const root = $('#proto');
+  // on a phone the wiring list is two screens long, so start it folded
+  const wiring = document.querySelector<HTMLDetailsElement>('.wiring-card');
+  if (wiring && window.matchMedia('(max-width: 720px)').matches) wiring.open = false;
   const svg = $<SVGSVGElement>('svg.twin', root);
   const knob = $<SVGGElement>('.tw-knob', svg);
   const knobRot = $<SVGGElement>('.tw-knob-rot', svg);

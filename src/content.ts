@@ -91,11 +91,11 @@ export const materials: MaterialGroup[] = [
       { name: 'Arduino Uno–compatible board', note: 'the brain' },
       { name: 'Continuous-rotation (360°) servo motor', note: 'turns the dish' },
       { name: 'Potentiometer, 10 kΩ', note: 'speed knob' },
-      { name: 'Breadboard' },
-      { name: 'Jumper wires, male–male, assorted' },
-      { name: 'Jumper wires, male–female, assorted' },
-      { name: 'USB cable' },
-      { name: 'Battery and connector' },
+      { name: 'Breadboard', note: 'no soldering' },
+      { name: 'Jumper wires, male–male, assorted', note: 'board to breadboard' },
+      { name: 'Jumper wires, male–female, assorted', note: 'to pin headers' },
+      { name: 'USB cable', note: 'uploads the code' },
+      { name: 'Battery and connector', note: 'runs it off the laptop' },
     ],
     spare: [
       { name: 'Resistor, 10 kΩ, ¼ watt' },
@@ -361,6 +361,8 @@ export interface QuizQuestion {
   options: string[];
   answer: number;
   why: string;
+  /** a few words naming what the question is about, used in the score recap */
+  topic: string;
   /** where on the page the answer is explained */
   see: { id: string; label: string };
 }
@@ -371,6 +373,7 @@ export const quiz: QuizQuestion[] = [
     options: ['0%, there is no gravity in space', 'About 10%', 'About 90%', 'Twice as strong'],
     answer: 2,
     why: 'Gravity only fades slowly with distance. The ISS is close enough that it still feels about 90% of Earth’s pull.',
+    topic: 'Gravity at the space station',
     see: { id: 'research', label: 'Research' },
   },
   {
@@ -383,6 +386,7 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: 3,
     why: 'Everything aboard falls at the same rate. Because they also move sideways so fast, they keep missing Earth: a never-ending free fall.',
+    topic: 'Why astronauts float',
     see: { id: 'research', label: 'Research' },
   },
   {
@@ -395,6 +399,7 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: 1,
     why: 'Those starch grains are called statoliths. They sink toward gravity, like sand in a snow globe, and where they settle tells the root which way is down.',
+    topic: 'How roots sense “down”',
     see: { id: 'clinostat', label: 'Clinostat' },
   },
   {
@@ -407,6 +412,7 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: 0,
     why: 'Gravity is still there, but its direction keeps changing from the plant’s point of view, so the plant can’t sense a steady “down”.',
+    topic: 'What a clinostat does',
     see: { id: 'clinostat', label: 'Clinostat' },
   },
   {
@@ -419,6 +425,7 @@ export const quiz: QuizQuestion[] = [
     ],
     answer: 2,
     why: 'Spinning fast pushes things outward from the centre. At 12 RPM that push is under 1% of Earth’s gravity; at 120 RPM it is over 70%.',
+    topic: 'Why the clinostat spins slowly',
     see: { id: 'clinostat', label: 'Clinostat' },
   },
 ];

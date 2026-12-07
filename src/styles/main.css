@@ -389,6 +389,18 @@ input[type='range']::-webkit-slider-thumb {
   box-shadow: 0 0 0 4px rgba(42, 174, 245, 0.2), 0 0 16px rgba(42, 174, 245, 0.6);
 }
 
+@media (pointer: coarse) {
+  input[type='range'] {
+    min-height: 44px;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    width: 30px;
+    height: 30px;
+    margin-top: -12px;
+  }
+}
+
 input[type='range']::-moz-range-thumb {
   width: 14px;
   height: 14px;
@@ -1136,7 +1148,7 @@ input[type='range']::-moz-range-thumb {
   position: relative;
   max-width: var(--max);
   margin: 0 auto;
-  padding: clamp(64px, 8vw, 112px) clamp(18px, 4vw, 32px) 20px;
+  padding: clamp(56px, 7vw, 96px) clamp(18px, 4vw, 32px) 20px;
 }
 
 .section-wide {
@@ -2458,7 +2470,7 @@ input[type='range']::-moz-range-thumb {
 
 .twin .tw-ghost text {
   font-family: var(--font-cond);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   fill: rgba(150, 190, 255, 0.75);
@@ -3000,6 +3012,45 @@ input[type='range']::-moz-range-thumb {
 
 .wiring-card {
   margin-top: 16px;
+}
+
+.wiring-card summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+}
+
+.wiring-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.wiring-card summary::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border-right: 2px solid var(--text-2);
+  border-bottom: 2px solid var(--text-2);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s;
+}
+
+.wiring-card[open] summary::after {
+  transform: rotate(225deg) translateY(-3px);
+}
+
+.wiring-count {
+  font-size: 15px;
+  color: var(--text-3);
+}
+
+.wiring-card summary:focus-visible {
+  outline: 2px solid var(--blue-2);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .wiring-card h3,
@@ -4013,9 +4064,15 @@ input[type='range']::-moz-range-thumb {
 
 .qs-review li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  font-size: 17px;
+  gap: 4px 12px;
+  font-size: 16px;
+}
+
+.qs-topic {
+  flex: 1 1 12ch;
+  color: var(--text);
 }
 
 .qs-review a {
@@ -4052,7 +4109,7 @@ input[type='range']::-moz-range-thumb {
 /* ───────────────────────── footer, dialog, kiosk ───────────────────────── */
 
 .footer {
-  margin-top: 100px;
+  margin-top: 64px;
   border-top: 1px solid var(--line);
   background: rgba(1, 6, 16, 0.6);
 }
@@ -4099,6 +4156,7 @@ input[type='range']::-moz-range-thumb {
   padding-left: 22px;
   display: grid;
   gap: 10px;
+  font-size: 15.5px;
   color: var(--text-3);
 }
 
@@ -4637,12 +4695,12 @@ body.kiosk .kiosk-bar * {
 .obs-slot b {
   font-family: var(--font-cond);
   font-size: 24px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .obs-slot small {
-  font-size: 13.5px;
-  color: var(--text-3);
+  font-size: 14px;
+  color: var(--text-2);
 }
 
 .obs-quote {
@@ -4731,10 +4789,10 @@ body.kiosk .kiosk-bar * {
 .g-hint {
   flex-basis: 100%;
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.35;
   text-align: center;
-  color: var(--text-2);
+  color: var(--text);
   text-shadow: 0 1px 8px rgba(1, 4, 11, 0.95), 0 0 2px rgba(1, 4, 11, 0.9);
 }
 
@@ -5192,5 +5250,11 @@ body.kiosk .kiosk-bar * {
   .way-bar,
   .meter i {
     forced-color-adjust: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .way-axis span:nth-child(5) {
+    display: none;
   }
 }
