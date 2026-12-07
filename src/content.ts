@@ -259,11 +259,42 @@ export interface Photo {
 
 export const prototypePhotos: Photo[] = [];
 
+export interface Source {
+  title: string;
+  by: string;
+  url: string;
+}
+
 /**
- * OPTIONAL: where your facts came from, and who helped. Shown in the footer when filled in.
- * e.g. 'NASA: “What Is Microgravity?”', 'Thanks to Ms. Smith for the agar'
+ * Where the facts on this site come from, shown in the footer. These back up the numbers used
+ * on the page (90% gravity at the ISS, 17,500 mph, the 5-second drop tower, Veggie, the servo
+ * pulses). Add the books and pages you actually read for your poster.
  */
-export const sources: string[] = [];
+export const sources: Source[] = [
+  {
+    title: 'What Is Microgravity? (Grades 5–8)',
+    by: 'NASA',
+    url: 'https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-microgravity-grades-5-8/',
+  },
+  {
+    title: 'Zero Gravity Research Facility (5.18-second drop tower)',
+    by: 'NASA Glenn Research Center',
+    url: 'https://www.nasa.gov/centers-and-facilities/glenn/zero-gravity-research-facility/',
+  },
+  {
+    title: 'Veggie: Vegetable Production System fact sheet',
+    by: 'NASA',
+    url: 'https://www.nasa.gov/wp-content/uploads/2019/04/veggie_fact_sheet_508.pdf',
+  },
+  {
+    title: 'Servo library reference',
+    by: 'Arduino',
+    url: 'https://www.arduino.cc/reference/en/libraries/servo/',
+  },
+];
+
+/** OPTIONAL: one line thanking the people who helped, e.g. 'Thanks to Ms. Smith for the agar.' */
+export const thanks = '';
 export const resultPhotos: Photo[] = [];
 
 /* ───────────────────────────── CONCLUSION ───────────────────────────── */
@@ -330,6 +361,8 @@ export interface QuizQuestion {
   options: string[];
   answer: number;
   why: string;
+  /** where on the page the answer is explained */
+  see: { id: string; label: string };
 }
 
 export const quiz: QuizQuestion[] = [
@@ -338,44 +371,54 @@ export const quiz: QuizQuestion[] = [
     options: ['0%, there is no gravity in space', 'About 10%', 'About 90%', 'Twice as strong'],
     answer: 2,
     why: 'Gravity only fades slowly with distance. The ISS is close enough that it still feels about 90% of Earth’s pull.',
+    see: { id: 'research', label: 'Research' },
   },
   {
     q: 'So why do astronauts float?',
     options: [
-      'Space has no air',
-      'They are falling around Earth together with the station',
-      'The station has anti-gravity magnets',
-      'They wear special suits',
+      'Space has no air to hold them down',
+      'Magnets in the station cancel gravity',
+      'Their space suits make them weightless',
+      'They fall around Earth with the station',
     ],
-    answer: 1,
+    answer: 3,
     why: 'Everything aboard falls at the same rate. Because they also move sideways so fast, they keep missing Earth: a never-ending free fall.',
+    see: { id: 'research', label: 'Research' },
   },
   {
     q: 'How does a root know which way is down?',
-    options: ['It looks for darkness', 'It follows water', 'Heavy starch grains (statoliths) settle in its tip cells', 'It can’t tell'],
-    answer: 2,
-    why: 'Statoliths sink toward gravity, like sand in a snow globe. Where they settle tells the root which way is down.',
+    options: [
+      'It grows toward the darkest spot',
+      'Starch grains sink inside its tip cells',
+      'It follows the wettest part of the soil',
+      'It has no way to tell at all',
+    ],
+    answer: 1,
+    why: 'Those starch grains are called statoliths. They sink toward gravity, like sand in a snow globe, and where they settle tells the root which way is down.',
+    see: { id: 'clinostat', label: 'Clinostat' },
   },
   {
     q: 'What does a clinostat do?',
     options: [
-      'Removes gravity completely',
-      'Keeps turning the plant so gravity’s direction averages out',
-      'Makes plants grow faster with electricity',
-      'Measures how long roots are',
+      'Keeps turning so “down” never stays put',
+      'Takes gravity away from the plant completely',
+      'Speeds up growth with an electric current',
+      'Measures how long the roots have grown',
     ],
-    answer: 1,
+    answer: 0,
     why: 'Gravity is still there, but its direction keeps changing from the plant’s point of view, so the plant can’t sense a steady “down”.',
+    see: { id: 'clinostat', label: 'Clinostat' },
   },
   {
     q: 'Why spin the clinostat slowly (10–15 RPM) instead of really fast?',
     options: [
-      'Fast spinning creates centrifugal force, a fake gravity',
-      'The motor would melt',
-      'Plants get dizzy',
-      'There is no reason',
+      'The motor would overheat and burn out',
+      'Plants get dizzy and stop growing',
+      'Fast spinning makes its own fake gravity',
+      'Slow or fast spinning gives the same result',
     ],
-    answer: 0,
+    answer: 2,
     why: 'Spinning fast pushes things outward from the centre. At 12 RPM that push is under 1% of Earth’s gravity; at 120 RPM it is over 70%.',
+    see: { id: 'clinostat', label: 'Clinostat' },
   },
 ];

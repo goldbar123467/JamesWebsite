@@ -61,6 +61,7 @@ export class LineChart {
   private h: number;
   private cursorX: number | null = null;
   private markerX: number | null = null;
+  private events: { x: number; label: string }[] = [];
   private hoverIndex: number | null = null;
 
   constructor(
@@ -247,9 +248,22 @@ export class LineChart {
     this.renderOverlay();
   }
 
+  /** labelled vertical rules for moments that explain the lines (e.g. "dish turned") */
+  setEvents(events: { x: number; label: string }[]): void {
+    this.events = events;
+    this.renderOverlay();
+  }
+
   private renderOverlay(): void {
     const g = this.gOverlay;
     g.replaceChildren();
+    for (const ev of this.events) {
+      const px = this.sx(ev.x);
+      g.appendChild(svgEl('line', { x1: px, x2: px, y1: M.top + 22, y2: this.h - M.bottom, class: 'chart-event' }));
+      const t = svgEl('text', { x: px, y: M.top + 12, class: 'chart-event-label', 'text-anchor': 'middle' });
+      t.textContent = ev.label;
+      g.appendChild(t);
+    }
     if (this.cursorX !== null) {
       const px = this.sx(this.cursorX);
       g.appendChild(svgEl('line', { x1: px, x2: px, y1: M.top, y2: this.h - M.bottom, class: 'chart-cursor' }));

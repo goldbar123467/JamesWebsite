@@ -65,6 +65,9 @@ export function initHeroUi(scene: HeroScene | null): void {
     const on = sw.getAttribute('aria-checked') !== 'true';
     sw.setAttribute('aria-checked', String(on));
     $('.gswitch-state', sw).textContent = on ? 'ON' : 'OFF';
+    $('.g-hint', hero).textContent = on
+      ? 'Gravity is on: everything falls to the bottom.'
+      : 'Flip it and watch the floating seeds fall.';
     hero.classList.toggle('g-on', on);
     target = on ? 1 : 0;
     if (!raf) raf = requestAnimationFrame(animateG);
@@ -130,7 +133,10 @@ export function initQuiz(): void {
         </fieldset>`,
         )
         .join('')}
-      <div class="quiz-score" hidden><p class="kicker">Your score</p><strong data-out="score"></strong><span data-out="scoreMsg"></span><button class="btn btn-primary" data-act="retry">Try again</button></div>`;
+      <div class="quiz-score" hidden>
+        <div class="qs-main"><p class="kicker">Your score</p><strong data-out="score"></strong><span data-out="scoreMsg"></span><button class="btn btn-primary" data-act="retry">Try again</button></div>
+        <div class="qs-review" data-out="review"></div>
+      </div>`;
     $$('.q', root).forEach((fs) => {
       const qi = Number(fs.dataset.q);
       $$<HTMLButtonElement>('.q-opt', fs).forEach((b) =>
@@ -163,6 +169,14 @@ export function initQuiz(): void {
                 : score >= 3
                   ? 'Nice work, space botanist.'
                   : 'Every answer is in the simulations above. Have a play, then try again.';
+            const missed = quiz
+              .map((q, i) => ({ q, i }))
+              .filter(({ i }) => root.querySelector(`.q[data-q="${i}"] .q-opt.is-wrong`) !== null);
+            $('[data-out="review"]', box).innerHTML = missed.length
+              ? `<p class="qs-title">Worth another look</p><ul>${missed
+                  .map(({ q, i }) => `<li><span class="q-n">${i + 1}</span><a href="#${q.see.id}">${esc(q.see.label)}</a></li>`)
+                  .join('')}</ul>`
+              : '<p class="qs-title">Nothing to review</p><p class="qs-none">You got every one. Try the clinostat sim at 120 RPM and see the fake gravity for yourself.</p>';
             $('[data-act="retry"]', box).addEventListener('click', render);
           }
         }),

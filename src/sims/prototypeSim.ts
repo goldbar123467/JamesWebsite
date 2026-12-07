@@ -128,7 +128,8 @@ function twinSvg(): string {
     <!-- wires -->
     <g class="tw-wires">
       ${WIRES.map((w) => `<g class="tw-wire" data-wire="${w.id}"><path class="tw-wire-hit" d="${w.d}"/><path class="tw-wire-shadow" d="${w.d}"/><path class="tw-wire-core" d="${w.d}" stroke="${w.color}"/></g>`).join('')}
-      <path class="tw-usb" d="M26 334 C-6 334 -4 380 -20 400"/>
+      <path class="tw-usb" d="M26 334 C4 334 2 352 2 378 L2 470"/>
+      <rect x="-6" y="466" width="16" height="22" rx="3" fill="#c9d3dd" stroke="#8b98a6"/>
     </g>
 
     <!-- arduino -->
@@ -210,8 +211,13 @@ function highlightCode(src: string): string {
   const KW = new Set(['const', 'int', 'float', 'void', 'unsigned', 'long', 'if', 'return', 'for', 'while', 'else']);
   const FN = new Set(['setup', 'loop', 'analogRead', 'map', 'millis', 'delay', 'attach', 'writeMicroseconds', 'begin', 'print', 'println']);
   return src
+    .trimEnd()
     .split('\n')
-    .map((line) => {
+    .map((raw) => {
+      // keep the indent as padding so a wrapped line hangs under its own start
+      const indent = raw.length - raw.trimStart().length;
+      const line = raw.trimStart();
+      if (!line) return '<span class="ln"> </span>';
       const out: string[] = [];
       // the final \w+ catches tokens like "5V" so no characters are ever skipped
       const re = /(\/\/.*$|\/\*.*?\*\/|^\s*\*.*$|^\s*\/\*.*$|"(?:[^"\\]|\\.)*"|#include\s*<[^>]+>|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\w\s]+|\s+|\w+)/g;
@@ -229,9 +235,9 @@ function highlightCode(src: string): string {
         else if (tok === 'Servo' || tok === 'Serial') cls = 't';
         out.push(cls ? `<span class="tok-${cls}">${esc(tok)}</span>` : esc(tok));
       }
-      return out.join('');
+      return `<span class="ln" style="--in:${indent}ch">${out.join('')}</span>`;
     })
-    .join('\n');
+    .join('');
 }
 
 export function prototypeMarkup(): string {
@@ -263,9 +269,9 @@ export function prototypeMarkup(): string {
           <div><h4 data-out="infoTitle">${esc(PARTS[2].title)}</h4><p data-out="infoText">${esc(PARTS[2].text)}</p></div>
         </div>
         <dl class="readouts readouts-chain">
-          <div><dt>Knob reading (A0)</dt><dd data-out="pot">410</dd></div>
+          <div><dt>Knob (A0)</dt><dd data-out="pot">410</dd></div>
           <div><dt>Servo pulse</dt><dd data-out="us">1540 µs</dd></div>
-          <div><dt>One turn takes</dt><dd data-out="turn">5.0 s</dd></div>
+          <div><dt>One turn</dt><dd data-out="turn">5.0 s</dd></div>
         </dl>
       </div>
     </div>
@@ -489,7 +495,9 @@ export function initPrototype(): void {
     const c = current();
     const sec = (performance.now() - started) / 1000;
     const stamp = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${(sec % 60).toFixed(2).padStart(5, '0')}`;
-    pushLine(`${stamp} -> pot=${c.pot} us=${c.us} rpm=${c.rpm.toFixed(1)}`);
+    // a real analogRead wobbles by a count or two, so the log does too
+    const pot = Math.max(0, Math.min(1023, c.pot + Math.round(Math.random() * 2 - 1)));
+    pushLine(`${stamp} -> pot=${pot} us=${c.us} rpm=${c.rpm.toFixed(1)}`);
   }, 250);
 
   const serialBtn = $<HTMLButtonElement>('[data-act="serial"]', root);

@@ -107,10 +107,12 @@ export function experimentMarkup(): string {
     </div>
     <div class="dish-grid">${[0, 1, 2, 3].map(dishCard).join('')}</div>
     <p class="dish-key"><span><span class="k-g" aria-hidden="true">g ↓</span>Orange arrow: real gravity, always straight down.</span><span><span class="k-n" aria-hidden="true">1</span>The number on each dish shows which way up it is.</span></p>
-    <div class="exp-legend" data-out="legend"></div>
-    <div class="exp-charts">
-      <div class="chart-card"><h4>Average root length</h4><div data-chart="len"></div></div>
-      <div class="chart-card"><h4>Roots pointing the same way</h4><div data-chart="agree"></div></div>
+    <div class="exp-chart-block">
+      <div class="exp-legend" data-out="legend"></div>
+      <div class="exp-charts">
+        <div class="chart-card"><h4>Average root length</h4><div data-chart="len"></div></div>
+        <div class="chart-card"><h4>Roots pointing the same way</h4><div data-chart="agree"></div></div>
+      </div>
     </div>
     <p class="sim-disclaimer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
@@ -246,6 +248,11 @@ export function initExperimentSim(): void {
     lastChartHour = hour;
     lenChart.setSeries(seriesFor((s) => s.meanRootMm));
     agreeChart.setSeries(seriesFor((s) => s.agreement * 100));
+    // label the moment dish #2 is turned so its dip doesn't read as a glitch
+    const turnH = runs[1]?.turnAtH;
+    const events = turnH !== null && turnH !== undefined && turnH <= t ? [{ x: turnH, label: '#2 turned' }] : [];
+    lenChart.setEvents(events);
+    agreeChart.setEvents(events);
     lenChart.setCursor(t);
     agreeChart.setCursor(t);
   };

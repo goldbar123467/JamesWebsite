@@ -16,6 +16,7 @@ import {
   resultPhotos,
   site,
   sources,
+  thanks,
   takeaways,
 } from '../content';
 import { esc } from '../lib/dom';
@@ -114,8 +115,6 @@ export function heroMarkup(): string {
     </div>
     <div class="hero-hud" aria-hidden="true">
       <span class="hud-corner tl"></span><span class="hud-corner tr"></span><span class="hud-corner bl"></span><span class="hud-corner br"></span>
-      <div class="hud-line"><i></i>CLINOSTAT · 12 RPM</div>
-      <div class="hud-line"><i></i>SPECIMEN · <em>Lepidium sativum</em> (cress)</div>
     </div>
     <a class="scroll-cue" href="#abstract" aria-label="Scroll to the abstract"><span></span></a>
   </section>`;
@@ -129,10 +128,10 @@ function abstractSection(): string {
     <div class="abstract-grid">
       <p class="lead reveal">${esc(abstract)}</p>
       <div class="stats reveal">
-        <div class="stat"><span class="stat-val"><span data-count="4">0</span></span><span class="stat-label">petri dishes: normal, turned 90°, clinostat and a spare</span></div>
-        <div class="stat"><span class="stat-val"><span data-count="9">0</span></span><span class="stat-label">cress seeds in each dish</span></div>
-        <div class="stat"><span class="stat-val"><span data-count="12">0</span><small>RPM</small></span><span class="stat-label">clinostat speed: one full turn every 5 seconds</span></div>
-        <div class="stat"><span class="stat-val"><span data-count="${DEFAULT_PARAMS.hours}">0</span><small>h</small></span><span class="stat-label">of growing, checked every hour</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="4">0</span></span><span class="stat-label">petri dishes, one kept as a spare</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="9">0</span></span><span class="stat-label">cress seeds per dish</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="12">0</span><small>RPM</small></span><span class="stat-label">clinostat speed: one turn every 5&nbsp;s</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="${DEFAULT_PARAMS.hours}">0</span></span><span class="stat-label">hours of growing, checked every hour</span></div>
       </div>
     </div>
   </section>`;
@@ -456,16 +455,26 @@ export function footerMarkup(): string {
   return `
   <footer class="footer">
     <div class="footer-inner">
-      <div>
+      <div class="footer-about">
         <p class="footer-title">${esc(site.title)}</p>
         <p class="muted">${esc(site.projectLabel)} by ${esc(site.student.replace(/\.$/, ''))}. ${esc(site.subtitle)}.</p>
-        ${sources.length ? `<p class="footer-sources"><strong>Sources &amp; thanks:</strong> ${sources.map(esc).join(' · ')}</p>` : ''}
+        ${thanks ? `<p class="footer-thanks">${esc(thanks)}</p>` : ''}
+        <div class="footer-actions">
+          <button class="btn btn-ghost btn-sm" data-act="share">${icon('qr')}QR code</button>
+          <button class="btn btn-ghost btn-sm" data-act="kiosk">${icon('kiosk')}Kiosk mode</button>
+          <a class="btn btn-ghost btn-sm" href="#top">${icon('up')}Back to top</a>
+        </div>
       </div>
-      <div class="footer-actions">
-        <button class="btn btn-ghost btn-sm" data-act="share">${icon('qr')}QR code</button>
-        <button class="btn btn-ghost btn-sm" data-act="kiosk">${icon('kiosk')}Kiosk mode</button>
-        <a class="btn btn-ghost btn-sm" href="#top">${icon('up')}Back to top</a>
-      </div>
+      ${
+        sources.length
+          ? `<div class="footer-sources">
+        <h2 class="footer-h">Sources</h2>
+        <ol>${sources
+          .map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a><span>${esc(s.by)}</span></li>`)
+          .join('')}</ol>
+      </div>`
+          : ''
+      }
     </div>
   </footer>
 
