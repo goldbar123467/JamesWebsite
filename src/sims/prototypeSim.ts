@@ -195,12 +195,11 @@ function twinSvg(): string {
     <!-- servo outline, seen "through" the dish (it sits behind it) -->
     <g class="tw-ghost" aria-hidden="true">
       <rect x="698" y="182" width="84" height="64" rx="6"/>
-      <text x="740" y="259" text-anchor="middle">SERVO (BEHIND DISH)</text>
     </g>
 
     <!-- hotspots -->
     <g class="tw-hotspots">
-      ${PARTS.map((p) => `<g class="tw-hot" data-hot="${p.id}" tabindex="0" role="button" aria-label="${esc(p.title)}"><circle cx="${p.x}" cy="${p.y}" r="13"/><text x="${p.x}" y="${p.y + 4.5}" text-anchor="middle">${p.n}</text></g>`).join('')}
+      ${PARTS.map((p) => `<g class="tw-hot" data-hot="${p.id}" tabindex="0" role="button" aria-label="${esc(p.title)}"><circle class="tw-hot-hit" cx="${p.x}" cy="${p.y}" r="26"/><circle cx="${p.x}" cy="${p.y}" r="15"/><text x="${p.x}" y="${p.y + 5.5}" text-anchor="middle">${p.n}</text></g>`).join('')}
     </g>
   </svg>`;
 }
@@ -245,6 +244,10 @@ export function prototypeMarkup(): string {
     <div class="proto-stage">
       ${twinSvg()}
       <p class="proto-hint"><span class="pulse" aria-hidden="true"></span><span>Drag or turn the <strong>blue knob</strong> to change the speed. Tap the numbers to learn each part.</span></p>
+      <label class="field proto-range">
+        <span class="field-label">Speed knob <output data-out="potRange">410</output></span>
+        <input type="range" min="0" max="1023" step="1" value="410" data-in="pot" aria-label="Potentiometer speed knob" />
+      </label>
     </div>
     <aside class="proto-side">
       <div class="gauge-card">
@@ -293,7 +296,7 @@ export function prototypeMarkup(): string {
       <h3>Tap-to-measure RPM</h3>
       <p class="muted">Check the real clinostat: tap every time the arrow on the dish passes the top.</p>
       <button class="tap-btn" data-act="tap" aria-label="Tap each time the dish completes a turn"><span>TAP</span><small>or press T</small></button>
-      <div class="tap-read"><strong data-out="tapRpm">–</strong><span>RPM</span></div>
+      <div class="tap-read"><strong data-out="tapRpm">—</strong><span>RPM</span></div>
       <p class="tap-status" data-out="tapStatus">Tap at least 3 times.</p>
       <button class="btn btn-ghost btn-sm" data-act="tapReset">Reset</button>
     </div>
@@ -331,6 +334,7 @@ export function initPrototype(): void {
   const serialPre = $('[data-out="serial"]', root);
   const out = (k: string, r: ParentNode = root): HTMLElement => $(`[data-out="${k}"]`, r);
 
+  const potRange = $<HTMLInputElement>('[data-in="pot"]', root);
   let pot = 410;
   let live = false;
   let liveRpm: number | null = null;
@@ -358,6 +362,8 @@ export function initPrototype(): void {
     const c = current();
     knobRot.setAttribute('transform', `rotate(${-135 + (c.pot / 1023) * 270} 450 400)`);
     knob.setAttribute('aria-valuenow', String(c.pot));
+    potRange.value = String(c.pot);
+    out('potRange').textContent = `${c.pot} → ${c.rpm.toFixed(1)} RPM`;
     knob.setAttribute('aria-valuetext', `${c.rpm.toFixed(1)} RPM`);
     out('pot').textContent = String(c.pot);
     out('us').textContent = `${c.us} µs`;
@@ -415,6 +421,10 @@ export function initPrototype(): void {
     e.preventDefault();
   });
 
+  potRange.addEventListener('input', () => {
+    if (!live) setPot(Number(potRange.value));
+  });
+
   /* parts info */
   const showPart = (id: string): void => {
     const p = PARTS.find((x) => x.id === id);
@@ -467,11 +477,14 @@ export function initPrototype(): void {
 
   const serialBtn = $<HTMLButtonElement>('[data-act="serial"]', root);
   const nav = navigator as Navigator & { serial?: SerialLike };
-  if (nav.serial && window.isSecureContext) {
+  const touchOnly = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
+  if (nav.serial && window.isSecureContext && !touchOnly) {
     serialBtn.hidden = false;
     out('serialNote').textContent = 'Plug the Arduino into this computer with USB (running the code below), then connect.';
   } else {
-    out('serialNote').textContent = 'Tip: open this page in Chrome or Edge on a laptop to connect the real clinostat over USB.';
+    out('serialNote').textContent = touchOnly
+      ? 'At the fair, the laptop next to my poster is connected to the real clinostat.'
+      : 'Tip: open this page in Chrome or Edge on a laptop to connect the real clinostat over USB.';
   }
   let port: SerialPortLike | null = null;
   let reader: ReadableStreamDefaultReader<string> | null = null;

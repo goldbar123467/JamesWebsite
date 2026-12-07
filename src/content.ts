@@ -18,13 +18,9 @@ export const site = {
   publicUrl: '',
 };
 
-/** Lines the hero cycles through under the title. */
-export const heroLines = [
-  'Can humans grow food in space?',
-  'What happens when a plant can’t tell which way is down?',
-  'I built a machine that fakes microgravity on Earth.',
-  'Then I grew cress seeds on it.',
-];
+/** One plain sentence under the title: what the project is, for someone who has 10 seconds. */
+export const heroSummary =
+  'I built an Arduino machine that slowly spins cress seeds so they can’t tell which way is down, like plants in space. Then I watched what their roots did.';
 
 export const abstract =
   'Can humans grow food in space? Can we grow plants on the Moon or on a space station? This is an important question to answer as humans look to expand our existence to the Moon, Mars, and beyond. In this science project I built a clinostat, a device that can simulate microgravity right here on Earth, and used it to explore the effects of microgravity on plant growth.';
@@ -64,7 +60,7 @@ export const background = {
     },
     {
       title: 'Faking it on Earth',
-      body: 'Scientists study microgravity on Earth with drop towers, parabolic airplane flights (20–25 seconds of weightlessness at a time) and free-fall rides. For plants, they also use clinostats, which slowly turn the plant so gravity’s pull averages out.',
+      body: 'Scientists study microgravity on Earth with drop towers, parabolic airplane flights (20 to 25 seconds of weightlessness at a time) and free-fall rides. For plants, they also use clinostats, which slowly turn the plant so gravity’s pull averages out.',
       icon: 'earth',
     },
     {
@@ -83,6 +79,8 @@ export interface MaterialGroup {
   group: string;
   icon: 'chip' | 'sprout' | 'tools';
   items: MaterialItem[];
+  /** Parts that came in the kit but the clinostat doesn't use. Shown folded away. */
+  spare?: MaterialItem[];
 }
 
 export const materials: MaterialGroup[] = [
@@ -90,7 +88,7 @@ export const materials: MaterialGroup[] = [
     group: 'Electronics',
     icon: 'chip',
     items: [
-      { name: 'Single-board microcontroller compatible with Arduino IDE', note: 'the brain' },
+      { name: 'Arduino Uno–compatible board', note: 'the brain' },
       { name: 'Continuous-rotation (360°) servo motor', note: 'turns the dish' },
       { name: 'Potentiometer, 10 kΩ', note: 'speed knob' },
       { name: 'Breadboard' },
@@ -98,11 +96,13 @@ export const materials: MaterialGroup[] = [
       { name: 'Jumper wires, male–female, assorted' },
       { name: 'USB cable' },
       { name: 'Battery and connector' },
+    ],
+    spare: [
       { name: 'Resistor, 10 kΩ, ¼ watt' },
       { name: 'Resistor, 470 Ω, ¼ watt' },
-      { name: 'Bulb, LED' },
-      { name: 'Switch, pushbutton' },
-      { name: 'Switch, slide, SPDT' },
+      { name: 'LED' },
+      { name: 'Pushbutton switch' },
+      { name: 'Slide switch (SPDT)' },
       { name: 'Ultrasonic distance sensor' },
     ],
   },
@@ -262,6 +262,17 @@ export const resultPhotos: Photo[] = [];
 
 /* ───────────────────────────── CONCLUSION ───────────────────────────── */
 
+/**
+ * The finding, in one or two sentences. {still}, {turned} and {clino} are filled in with the
+ * model's numbers (percent of roots pointing the same way). Once you have real measurements,
+ * rewrite this with your own numbers.
+ */
+export const finding = {
+  headline: 'My model supports my hypothesis.',
+  text: 'In normal gravity, {still}% of the roots pointed the same way. On the clinostat, only {clino}% did: the roots wandered in every direction. The dish I turned 90° bent its roots into an L to follow the new “down”, which shows gravity really is what steers them. Next I’m measuring my real dishes the same way to check.',
+};
+
+/** Why it matters (from my poster). */
 export const conclusion =
   'Growing plants in microgravity presents both intriguing challenges and opportunities, as it offers insights into plant biology and the potential for future space exploration. In the absence of gravity, plants rely more heavily on other environmental cues, such as light, to orient their growth. This unique environment can lead to peculiar adaptations in root and shoot growth, affecting nutrient uptake and overall plant health. However, understanding these adaptations can pave the way for innovations in space agriculture, providing sustainable food sources for long-term missions and colonization efforts. Ultimately, the study of plants in microgravity not only contributes to our knowledge of plant biology but also supports humanity’s aspirations for deep space exploration and habitation.';
 
@@ -275,8 +286,9 @@ export const takeaways = [
 /* ───────────────────────────── FUTURE ───────────────────────────── */
 
 export const futureDirections = {
-  summary:
-    'Future directions for microgravity research and orbital manufacturing center on commercial space stations, high-value biotechnology, and space-based industrial production.',
+  summary: 'What I would test next, and where real microgravity research is heading.',
+  /** Heading above the four cards. */
+  fieldTitle: 'Where microgravity research is heading',
   cards: [
     {
       title: 'Commercial space stations',

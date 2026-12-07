@@ -45,12 +45,17 @@ export function statolithMarkup(): string {
     <div class="sim-stage">
       <canvas class="sim-canvas" aria-label="Animation of statoliths inside a root-tip cell"></canvas>
       <div class="sim-badge">Slow-motion: statoliths shown ×${TIME_WARP} faster</div>
+      <ul class="sim-legend" aria-label="Key">
+        <li><i class="k-grain"></i>Statoliths</li>
+        <li><i class="k-arrow k-blue"></i>Root’s sense of down</li>
+        <li><i class="k-arrow k-amber"></i>Real gravity</li>
+      </ul>
     </div>
     <div class="sim-panel">
       <h3 class="sim-title">Inside a root tip</h3>
       <p class="sim-lede">Each root-cap cell holds heavy starch grains called <strong>statoliths</strong>. They sink like sand in a snow globe, and the side they land on tells the root which way is “down”.</p>
       <div class="segmented" role="radiogroup" aria-label="Situation">
-        <button role="radio" aria-checked="true" data-mode="still">Normal gravity</button>
+        <button role="radio" aria-checked="true" data-mode="still">Normal<span class="hide-sm"> gravity</span></button>
         <button role="radio" aria-checked="false" data-mode="turned">Turned 90°</button>
         <button role="radio" aria-checked="false" data-mode="clinostat">Clinostat</button>
       </div>
@@ -318,9 +323,6 @@ export function initStatolithSim(): void {
     ctx.fillStyle = '#ffb547';
     ctx.lineWidth = 3;
     arrow(ctx, gx * (ringR - 34), gy * (ringR - 34), gx * (ringR + 6), gy * (ringR + 6), 12);
-    ctx.font = '700 12px "Barlow Condensed", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('GRAVITY', gx * (ringR - 50), gy * (ringR - 50) + 4);
     // sensed down
     const sense = Math.hypot(senseX, senseY);
     if (sense > 0.05) {
@@ -332,19 +334,6 @@ export function initStatolithSim(): void {
     }
     ctx.restore();
 
-    // labels
-    ctx.font = '600 12px "Barlow Condensed", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#5cc8ff';
-    ctx.fillRect(14, h - 20, 16, 3);
-    ctx.fillStyle = '#c7d7ea';
-    ctx.fillText('ROOT’S SENSE OF DOWN', 36, h - 15);
-    ctx.fillStyle = '#e3c26b';
-    ctx.beginPath();
-    ctx.arc(22, h - 38, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#c7d7ea';
-    ctx.fillText('STATOLITHS', 36, h - 34);
   };
 
   const loop = visibleLoop(root, (dt) => {

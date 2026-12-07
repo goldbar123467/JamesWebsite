@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { heroLines, measurements, quiz, site } from '../content';
+import { measurements, quiz, site } from '../content';
 import { $, $$, esc, svgEl } from '../lib/dom';
 import { icon } from '../lib/icons';
 import { reducedMotion } from '../lib/motion';
@@ -34,55 +34,22 @@ export function initNav(): void {
   );
   sections.forEach((s) => io.observe(s));
 
-  toggle.addEventListener('click', () => {
-    const open = !nav.classList.contains('is-open');
+  const setOpen = (open: boolean): void => {
     nav.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    toggle.innerHTML = icon(open ? 'x' : 'menu');
+  };
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+  links.forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('is-open')) setOpen(false);
   });
-  links.forEach((a) =>
-    a.addEventListener('click', () => {
-      nav.classList.remove('is-open');
-      toggle.setAttribute('aria-expanded', 'false');
-    }),
-  );
 }
 
-/* ───────────── hero: typed lines, gravity switch, scroll fade ───────────── */
+/* ───────────── hero: gravity switch, scroll fade ───────────── */
 export function initHeroUi(scene: HeroScene | null): void {
   const hero = $('.hero');
-  const typed = $('[data-typed]', hero);
-  if (reducedMotion()) {
-    typed.textContent = heroLines[0];
-  } else {
-    let line = 0;
-    let char = 0;
-    let deleting = false;
-    const tick = (): void => {
-      const text = heroLines[line];
-      if (!deleting) {
-        char++;
-        typed.textContent = text.slice(0, char);
-        if (char >= text.length) {
-          deleting = true;
-          setTimeout(tick, 2200);
-          return;
-        }
-        setTimeout(tick, 38 + Math.random() * 40);
-      } else {
-        char -= 2;
-        typed.textContent = text.slice(0, Math.max(0, char));
-        if (char <= 0) {
-          deleting = false;
-          line = (line + 1) % heroLines.length;
-          setTimeout(tick, 350);
-          return;
-        }
-        setTimeout(tick, 18);
-      }
-    };
-    setTimeout(tick, 1400);
-  }
-
   const sw = $<HTMLButtonElement>('.gswitch', hero);
   const gOut = $('[data-g]', hero);
   let g = 0;
@@ -163,7 +130,7 @@ export function initQuiz(): void {
         </fieldset>`,
         )
         .join('')}
-      <div class="quiz-score" hidden><strong data-out="score"></strong><span data-out="scoreMsg"></span><button class="btn btn-ghost btn-sm" data-act="retry">Try again</button></div>`;
+      <div class="quiz-score" hidden><p class="kicker">Your score</p><strong data-out="score"></strong><span data-out="scoreMsg"></span><button class="btn btn-primary" data-act="retry">Try again</button></div>`;
     $$('.q', root).forEach((fs) => {
       const qi = Number(fs.dataset.q);
       $$<HTMLButtonElement>('.q-opt', fs).forEach((b) =>
@@ -176,17 +143,26 @@ export function initQuiz(): void {
           answered++;
           b.classList.add(right ? 'is-right' : 'is-wrong');
           b.insertAdjacentHTML('afterbegin', icon(right ? 'check' : 'x'));
-          if (!right) $$('.q-opt', fs)[quiz[qi].answer].classList.add('is-right');
+          if (!right) {
+            const correct = $$('.q-opt', fs)[quiz[qi].answer];
+            correct.classList.add('is-right');
+            correct.insertAdjacentHTML('afterbegin', icon('check'));
+            correct.setAttribute('aria-label', `${correct.textContent ?? ''} (correct answer)`);
+          }
           $$<HTMLButtonElement>('.q-opt', fs).forEach((x) => (x.disabled = true));
           const why = $('.q-why', fs);
-          why.textContent = `${right ? 'Correct! ' : 'Not quite. '}${quiz[qi].why}`;
+          why.innerHTML = `<strong>${right ? 'Correct.' : 'The answer:'}</strong> ${esc(quiz[qi].why)}`;
           why.hidden = false;
           if (answered === quiz.length) {
             const box = $('.quiz-score', root);
             box.hidden = false;
-            $('[data-out="score"]', box).textContent = `${score} / ${quiz.length}`;
+            $('[data-out="score"]', box).textContent = `${score} of ${quiz.length}`;
             $('[data-out="scoreMsg"]', box).textContent =
-              score === quiz.length ? 'Perfect! Ready for astronaut training.' : score >= 3 ? 'Nice work, space botanist!' : 'Explore the simulations and try again!';
+              score === quiz.length
+                ? 'Perfect score. Ready for astronaut training!'
+                : score >= 3
+                  ? 'Nice work, space botanist.'
+                  : 'Every answer is in the simulations above. Have a play, then try again.';
             $('[data-act="retry"]', box).addEventListener('click', render);
           }
         }),
@@ -205,17 +181,29 @@ export function initShareAndKiosk(): void {
   $$('[data-act="share"]').forEach((b) =>
     b.addEventListener('click', async () => {
       const url = shareUrl();
-      $('[data-out="url"]', dialog).textContent = url;
-      await QRCode.toCanvas($<HTMLCanvasElement>('canvas.qr', dialog), url, { ...qrOpts, width: 260 });
+      $('[data-out="url"]', dialog).textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      $('[data-out="localWarn"]', dialog).hidden = !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(new URL(url).hostname);
+      await QRCode.toCanvas($<HTMLCanvasElement>('canvas.qr', dialog), url, { ...qrOpts, width: 280 });
       dialog.showModal();
     }),
   );
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
+  const copyBtn = $<HTMLButtonElement>('[data-act="copy-link"]', dialog);
+  copyBtn.addEventListener('click', async () => {
+    const label = $('span', copyBtn);
+    try {
+      await navigator.clipboard.writeText(shareUrl());
+      label.textContent = 'Link copied';
+    } catch {
+      label.textContent = 'Copy failed';
+    }
+    setTimeout(() => (label.textContent = 'Copy link'), 1800);
+  });
 
   /* Kiosk: auto-tour through the sections, pausing when someone touches the screen. */
-  const order = ['top', ...NAV.map((n) => n.id), 'quiz'];
+  const order = ['top', ...NAV.map((n) => n.id)];
   const dwell: Record<string, number> = { top: 12, experiment: 26, research: 18, clinostat: 16, prototype: 16 };
   let on = false;
   let idx = 0;

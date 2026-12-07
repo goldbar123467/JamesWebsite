@@ -160,7 +160,7 @@ export function initExperimentSim(): void {
   const agreeChart = new LineChart($('[data-chart="agree"]', root), {
     title: 'How much the roots in each dish point the same way, over time',
     xLabel: 'Hour',
-    yLabel: 'Agreement (%)',
+    yLabel: 'Same direction (%)',
     xMin: 0,
     xMax: HOURS,
     yMin: 0,
@@ -176,9 +176,15 @@ export function initExperimentSim(): void {
   const recompute = (): void => {
     runs = simulateAll(makeDishes(rpm, extra), { ...DEFAULT_PARAMS, seed, sideLight: lightIn.checked });
     runs.forEach((r, i) => {
-      $('.dish-name', dishes[i].card).textContent = r.config.short;
+      const su = r.config.setup;
+      $('.dish-name', dishes[i].card).textContent =
+        su.kind === 'clinostat' && i === 2 ? `${r.config.short} · ${su.rpm > 0 ? formatRpm(su.rpm) : 'off'}` : r.config.short;
     });
     renderMarks();
+    const ghost = (pick: (s: DishRun['samples'][number]) => number): Series[] =>
+      runs.map((r, i) => ({ id: `g${i}`, name: '', color: DISH_COLORS[i], points: r.samples.map((s) => ({ x: s.t, y: pick(s) })) }));
+    lenChart.setGhosts(ghost((s) => s.meanRootMm));
+    agreeChart.setGhosts(ghost((s) => s.agreement * 100));
     updateCharts();
     updateStats();
     loop.redraw();
@@ -315,9 +321,9 @@ export function initExperimentSim(): void {
     ctx.fillStyle = 'rgba(255,181,71,0.85)';
     ctx.lineWidth = 2;
     arrow(ctx, w - 18, cy - 18, w - 18, cy + 22, 8);
-    ctx.font = '700 11px "Barlow Condensed", system-ui, sans-serif';
+    ctx.font = '700 14px "Barlow Condensed", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('g', w - 18, cy - 26);
+    ctx.fillText('g', w - 18, cy - 27);
 
     if (lightIn.checked) {
       const lg = ctx.createLinearGradient(0, 0, w * 0.45, 0);
@@ -436,31 +442,6 @@ export function initExperimentSim(): void {
       ctx.fill();
     }
 
-    // compass of root tip directions (as drawn)
-    const s = statsAt(run, t);
-    const rx = 26;
-    const ry = h - 26;
-    ctx.strokeStyle = 'rgba(160,190,230,0.35)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(rx, ry, 17, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = DISH_COLORS[i];
-    ctx.lineWidth = 2;
-    for (const th of s.headings) {
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx + Math.cos(th + angle) * 15, ry + Math.sin(th + angle) * 15);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(199,215,234,0.8)';
-    ctx.font = '600 10px "Barlow Condensed", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('ROOT TIPS', rx + 22, ry + 4);
-    if (setup.kind === 'clinostat') {
-      ctx.textAlign = 'right';
-      ctx.fillText(formatRpm(setup.rpm).toUpperCase(), w - 8, h - 10);
-    }
   };
 
   const loop = visibleLoop(root, (dt) => {
@@ -535,7 +516,7 @@ export function initExperimentSim(): void {
           io.disconnect();
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0, rootMargin: '0px 0px -30% 0px' },
     );
     io.observe($('.dish-grid', root));
   }

@@ -5,7 +5,9 @@ import {
   abstract,
   background,
   conclusion,
+  finding,
   futureDirections,
+  heroSummary,
   hypothesis,
   materials,
   measurements,
@@ -41,6 +43,7 @@ export const NAV: NavItem[] = [
   { id: 'results', label: 'Results' },
   { id: 'conclusion', label: 'Conclusion' },
   { id: 'future', label: 'Future' },
+  { id: 'quiz', label: 'Quiz' },
 ];
 
 const head = (num: string, kicker: string, title: string, lede?: string): string => `
@@ -92,7 +95,7 @@ export function heroMarkup(): string {
       <p class="eyebrow"><span class="pill">${esc(site.projectLabel)}</span><span>by ${esc(site.student)}</span></p>
       <h1 class="hero-title" aria-label="${esc(site.title)}"><span class="hero-title-inner" aria-hidden="true">${letters}</span></h1>
       <p class="hero-sub">${esc(site.subtitle)}</p>
-      <p class="hero-typed" aria-live="off"><span data-typed></span><span class="caret" aria-hidden="true"></span></p>
+      <p class="hero-summary">${esc(heroSummary)}</p>
       <div class="hero-cta">
         <a class="btn btn-primary btn-lg" href="#experiment">${icon('play')}Watch the experiment</a>
         <a class="btn btn-ghost btn-lg" href="#prototype">${icon('chip')}Meet the prototype</a>
@@ -104,6 +107,7 @@ export function heroMarkup(): string {
         <span class="gswitch-text"><span class="gswitch-label">Earth gravity</span><span class="gswitch-state">OFF</span></span>
       </button>
       <div class="g-read" aria-live="polite"><strong data-g>0.00</strong><span>g</span></div>
+      <p class="g-hint">Flip it and watch the floating seeds fall.</p>
     </div>
     <div class="hero-hud" aria-hidden="true">
       <span class="hud-corner tl"></span><span class="hud-corner tr"></span><span class="hud-corner bl"></span><span class="hud-corner br"></span>
@@ -123,9 +127,9 @@ function abstractSection(): string {
       <p class="lead reveal">${esc(abstract)}</p>
       <div class="stats reveal">
         <div class="stat"><span class="stat-val"><span data-count="90">0</span>%</span><span class="stat-label">of Earth’s gravity still pulls on the ISS</span></div>
-        <div class="stat"><span class="stat-val"><span data-count="17500">0</span></span><span class="stat-label">mph: the speed that keeps it “missing” Earth</span></div>
-        <div class="stat"><span class="stat-val">20–25<small>s</small></span><span class="stat-label">of weightlessness per parabolic flight</span></div>
-        <div class="stat"><span class="stat-val">10–15</span><span class="stat-label">RPM: how fast my clinostat turns</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="17500">0</span><small>mph</small></span><span class="stat-label">sideways speed that keeps the ISS “missing” Earth</span></div>
+        <div class="stat"><span class="stat-val">20–25<small>s</small></span><span class="stat-label">of floating per parabolic-flight arc</span></div>
+        <div class="stat"><span class="stat-val">10–15<small>RPM</small></span><span class="stat-label">how fast my clinostat turns the seeds</span></div>
       </div>
     </div>
   </section>`;
@@ -134,21 +138,25 @@ function abstractSection(): string {
 /* ───────────── question + hypothesis ───────────── */
 function questionSection(): string {
   const runs = simulateAll(makeDishes(12, 'backup'), DEFAULT_PARAMS);
-  const KEY = /^(microgravity|plants|normal|gravity)\W*$/i;
-  const words = question
-    .split(' ')
-    .map((w, i) => `<span style="--i:${i}"${KEY.test(w) ? ' class="hl"' : ''}>${esc(w)}</span>`)
-    .join(' ');
+  // highlight the two things being compared
+  const words = question.split(' ');
+  const cls = (w: string, i: number): string => {
+    if (/^microgravity\W*$/i.test(w)) return ' class="hl"';
+    if (/^normal$/i.test(w) || (/^gravity\W*$/i.test(w) && /^normal$/i.test(words[i - 1] ?? ''))) return ' class="hl hl-2"';
+    return '';
+  };
+  const qWords = words.map((w, i) => `<span style="--i:${i}"${cls(w, i)}>${esc(w)}</span>`).join(' ');
   return `
   <section class="section" id="question">
     ${head('02', 'The question', 'My Question')}
-    <blockquote class="big-question reveal"><p>${words}</p></blockquote>
+    <blockquote class="big-question reveal"><p>${qWords}</p></blockquote>
     <div class="hypo" id="hypothesis">
       ${head('03', 'The hypothesis', 'My Hypothesis')}
       <div class="hypo-grid">
         <div class="hypo-card reveal">
           <p class="hypo-if">${esc(hypothesis.ifThen)}</p>
-          <p class="hypo-because"><span class="tag">Because</span>${esc(hypothesis.because)}</p>
+          <p class="hypo-label">Because</p>
+          <p class="hypo-because">${esc(hypothesis.because)}</p>
         </div>
         <div class="predictions reveal">
           ${hypothesis.predictions
@@ -197,7 +205,8 @@ function researchSection(): string {
     <div class="ways reveal">
       <div class="ways-head">
         <h3>How long can each method make microgravity?</h3>
-        <p class="muted">Log scale: each step to the right is 10× longer.</p>
+        <p class="muted">Log scale: each step to the right is about 10× longer.</p>
+        <p class="ways-legend"><span><i class="lg-real"></i>Real free fall</span><span><i class="lg-sim"></i>Simulated (gravity still there)</span></p>
       </div>
       <div class="ways-chart" role="list">
         ${ways
@@ -205,7 +214,7 @@ function researchSection(): string {
             (w) => `
           <div class="way" role="listitem" tabindex="0" aria-label="${esc(w.name)}: ${esc(w.label)}. ${esc(w.note)}">
             <span class="way-name">${esc(w.name)}</span>
-            <span class="way-track"><span class="way-bar${w.name.startsWith('Clinostat') ? ' is-sim' : ''}" style="--w:${(((Math.log10(w.secs) - min) / (max - min)) * 100).toFixed(1)}%"></span><span class="way-val">${esc(w.label)}</span></span>
+            <span class="way-track" style="--f:${((Math.log10(w.secs) - min) / (max - min)).toFixed(3)}"><span class="way-bar${w.name.startsWith('Clinostat') ? ' is-sim' : ''}"></span><span class="way-val">${esc(w.label)}</span></span>
             <span class="way-note">${esc(w.note)}</span>
           </div>`,
           )
@@ -254,6 +263,11 @@ function materialsSection(): string {
         <article class="mat-group reveal" style="--d:${gi * 90}ms">
           <header><span class="fact-icon">${icon(g.icon)}</span><h3>${esc(g.group)}</h3><span class="count">${g.items.length}</span></header>
           <ul>${g.items.map((m) => `<li><span>${esc(m.name)}</span>${m.note ? `<small>${esc(m.note)}</small>` : ''}</li>`).join('')}</ul>
+          ${
+            g.spare?.length
+              ? `<details class="spare"><summary>Also in the kit, not used in this build (${g.spare.length})</summary><ul>${g.spare.map((m) => `<li><span>${esc(m.name)}</span></li>`).join('')}</ul></details>`
+              : ''
+          }
         </article>`,
         )
         .join('')}
@@ -263,7 +277,6 @@ function materialsSection(): string {
 
 /* ───────────── procedure ───────────── */
 function procedureSection(): string {
-  let n = 0;
   return `
   <section class="section" id="procedure">
     ${head('08', 'Step by step', 'My Procedure')}
@@ -280,10 +293,7 @@ function procedureSection(): string {
       <div class="phase" role="tabpanel" id="phase-${i}" aria-labelledby="tab-${i}" ${i === 0 ? '' : 'hidden'}>
         <ol class="steps">
           ${p.steps
-            .map((s) => {
-              n++;
-              return `<li class="step"><span class="step-num">${n}</span><div><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div></li>`;
-            })
+            .map((s, n) => `<li class="step"><span class="step-num">${n + 1}</span><div><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div></li>`)
             .join('')}
         </ol>
         ${
@@ -305,18 +315,32 @@ function procedureSection(): string {
 /* ───────────── experiment ───────────── */
 function experimentSection(): string {
   return `
-  <section class="section section-wide" id="experiment">
+  <section class="section" id="experiment">
     ${head('09', 'Simulation', 'Run the Experiment', 'All four dishes from the procedure, as a time-lapse. Dish #2 is turned 90° once its roots reach about 1 cm, just like in Step 3.')}
     ${experimentMarkup()}
   </section>`;
 }
 
 /* ───────────── results ───────────── */
+const finalRuns = (): ReturnType<typeof simulateAll> => simulateAll(makeDishes(12, 'backup'), DEFAULT_PARAMS);
+
 function resultsSection(): string {
-  const runs = simulateAll(makeDishes(12, 'backup'), DEFAULT_PARAMS);
-  const pred = runs.slice(0, 3).map((r, i) => {
-    const s = statsAt(r, DEFAULT_PARAMS.hours);
-    return `<tr><th scope="row"><i class="swatch" style="background:${DISH_COLORS[i]}"></i>#${i + 1} ${esc(r.config.short)}</th><td>${s.meanRootMm.toFixed(0)} mm</td><td>${Math.round(s.agreement * 100)}%</td><td>${esc(hypothesis.predictions[i].text)}</td></tr>`;
+  const runs = finalRuns();
+  const H = DEFAULT_PARAMS.hours;
+  const cards = runs.slice(0, 3).map((r, i) => {
+    const st = statsAt(r, H);
+    const pct = Math.round(st.agreement * 100);
+    return `
+      <article class="pred-card reveal" style="--dish:${DISH_COLORS[i]};--d:${i * 80}ms">
+        ${dishSvg(r, H, `Model dish ${i + 1} at hour ${H}`, { spinDeg: i === 2 ? 25 : 0 })}
+        <h4><span class="dish-badge">#${i + 1}</span>${esc(r.config.short)}</h4>
+        <dl>
+          <div><dt>Avg root</dt><dd>${st.meanRootMm.toFixed(0)}<small> mm</small></dd></div>
+          <div><dt>Same way</dt><dd>${pct}<small>%</small></dd></div>
+        </dl>
+        <span class="agree-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+        <p>${esc(hypothesis.predictions[i].text)}</p>
+      </article>`;
   });
   const measured = measurements.length
     ? `<div class="measured reveal" id="measured"></div>`
@@ -331,13 +355,16 @@ function resultsSection(): string {
     ${head('10', 'What happened', 'My Results')}
     <div class="results-grid">
       <div class="observation reveal">
-        <span class="fact-icon">${icon('sprout')}</span>
-        <p class="kicker">My observation</p>
+        <p class="kicker">${icon('sprout')}From my real dishes</p>
         ${observations.map((o) => `<p class="obs-text">“${esc(o)}”</p>`).join('')}
-        <p class="muted">See the real dishes and the model at the table, side by side.</p>
+        <p class="obs-note">${
+          measurements.length
+            ? 'My measured root lengths and directions are below.'
+            : 'The real dishes are on display with my poster. My measured root lengths and directions will be added here.'
+        }</p>
       </div>
       <div class="howto reveal">
-        <h3>How to read the dishes</h3>
+        <h3>How I measure the dishes</h3>
         <ul class="howto-list">
           <li>${icon('ruler')}<span><strong>Root length.</strong> Measure each root from the seed to the tip with a ruler.</span></li>
           <li>${icon('compass')}<span><strong>Root direction.</strong> Do the roots point the same way (toward “down”) or every which way?</span></li>
@@ -347,28 +374,33 @@ function resultsSection(): string {
     </div>
     ${measured}
     ${photos}
-    <div class="pred-table reveal">
-      <h3>What the model predicts at hour ${DEFAULT_PARAMS.hours}</h3>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th scope="col">Dish</th><th scope="col">Avg root length</th><th scope="col">Roots pointing the same way</th><th scope="col">What it looks like</th></tr></thead>
-          <tbody>${pred.join('')}</tbody>
-        </table>
+    <div class="pred">
+      <div class="pred-head reveal">
+        <h3>What my model predicts at hour ${H}</h3>
+        <p class="fine">Computer model, not measurements. <a href="#experiment">Run the simulation</a> to watch them grow.</p>
       </div>
-      <p class="fine">Model predictions, not measurements. <a href="#experiment">Run the simulation</a> to watch them grow.</p>
+      <div class="pred-grid">${cards.join('')}</div>
     </div>
   </section>`;
 }
 
 /* ───────────── conclusion ───────────── */
 function conclusionSection(): string {
+  const runs = finalRuns();
+  const pct = (i: number): string => String(Math.round(statsAt(runs[i], DEFAULT_PARAMS.hours).agreement * 100));
+  const text = finding.text.replace('{still}', pct(0)).replace('{turned}', pct(1)).replace('{clino}', pct(2));
   return `
   <section class="section" id="conclusion">
     ${head('11', 'What it means', 'My Conclusion')}
     <div class="conclusion-grid">
-      <p class="lead reveal">${esc(conclusion)}</p>
+      <div class="finding reveal">
+        <p class="finding-head">${esc(finding.headline)}</p>
+        <p class="finding-text">${esc(text)}</p>
+        <h3 class="why-head">Why it matters</h3>
+        <p class="why-text">${esc(conclusion)}</p>
+      </div>
       <div class="takeaways">
-        ${takeaways.map((t, i) => `<article class="takeaway reveal" style="--d:${i * 80}ms"><span class="takeaway-n">${i + 1}</span><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></article>`).join('')}
+        ${takeaways.map((t, i) => `<article class="takeaway reveal" style="--d:${i * 80}ms"><span class="takeaway-n">${i + 1}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></article>`).join('')}
       </div>
     </div>
   </section>`;
@@ -379,12 +411,13 @@ function futureSection(): string {
   return `
   <section class="section" id="future">
     ${head('12', 'What’s next', 'My Future Directions', esc(futureDirections.summary))}
-    <div class="future-grid">
-      ${futureDirections.cards.map((c, i) => `<article class="future-card reveal" style="--d:${i * 80}ms"><span class="fact-icon">${icon(c.icon)}</span><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></article>`).join('')}
-    </div>
     <div class="next reveal">
-      <h3>${icon('bulb')} If I did this again…</h3>
+      <h3>${icon('bulb')} If I did this again</h3>
       <ol>${futureDirections.nextExperiments.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    </div>
+    <h3 class="sub-head reveal">${esc(futureDirections.fieldTitle)}</h3>
+    <div class="future-grid">
+      ${futureDirections.cards.map((c, i) => `<article class="future-card reveal" style="--d:${i * 80}ms"><span class="future-icon">${icon(c.icon)}</span><div><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></div></article>`).join('')}
     </div>
   </section>`;
 }
@@ -404,8 +437,8 @@ export function footerMarkup(): string {
   <footer class="footer">
     <div class="footer-inner">
       <div>
-        <p class="footer-title">Microgravity &amp; Plant Growth</p>
-        <p class="muted">A science fair project by ${esc(site.student)}. Built with TypeScript and Vite.</p>
+        <p class="footer-title">${esc(site.title)}</p>
+        <p class="muted">${esc(site.projectLabel)} by ${esc(site.student.replace(/\.$/, ''))}. ${esc(site.subtitle)}.</p>
       </div>
       <div class="footer-actions">
         <button class="btn btn-ghost btn-sm" data-act="share">${icon('qr')}QR code</button>
@@ -419,10 +452,12 @@ export function footerMarkup(): string {
     <form method="dialog">
       <button class="icon-btn dialog-close" aria-label="Close">${icon('x')}</button>
     </form>
-    <h2 id="share-title">Explore on your phone</h2>
-    <p class="muted">Scan to open this project and try the simulations yourself.</p>
-    <canvas class="qr" width="260" height="260" aria-label="QR code"></canvas>
+    <h2 id="share-title">Open it on your phone</h2>
+    <p class="muted">Point your phone’s camera at the code to try the simulations yourself.</p>
+    <canvas class="qr" width="280" height="280" role="img" aria-label="QR code linking to this website"></canvas>
     <p class="share-url" data-out="url"></p>
+    <p class="share-warn" data-out="localWarn" hidden>This is a local address, so phones can’t open it. Put the site online (see README) or set <code>publicUrl</code> in <code>src/content.ts</code>.</p>
+    <button class="btn btn-ghost btn-sm" data-act="copy-link"><span>Copy link</span></button>
   </dialog>
 
   <div class="kiosk-bar" aria-live="polite">

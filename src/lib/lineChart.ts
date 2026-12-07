@@ -45,12 +45,14 @@ export class LineChart {
   readonly root: HTMLElement;
   private svg: SVGSVGElement;
   private gGrid: SVGGElement;
+  private gGhost: SVGGElement;
   private gLines: SVGGElement;
   private gOverlay: SVGGElement;
   private tooltip: HTMLDivElement;
   private legendEl: HTMLDivElement | null = null;
   private tableWrap: HTMLDetailsElement;
   private series: Series[] = [];
+  private ghosts: Series[] = [];
   private w = 600;
   private h: number;
   private cursorX: number | null = null;
@@ -74,9 +76,10 @@ export class LineChart {
     this.svg = svgEl('svg', { role: 'img', 'aria-label': opts.title, tabindex: 0 });
     this.svg.classList.add('chart-svg');
     this.gGrid = svgEl('g');
+    this.gGhost = svgEl('g');
     this.gLines = svgEl('g');
     this.gOverlay = svgEl('g');
-    this.svg.append(this.gGrid, this.gLines, this.gOverlay);
+    this.svg.append(this.gGrid, this.gGhost, this.gLines, this.gOverlay);
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'chart-tooltip';
     this.tooltip.hidden = true;
@@ -116,6 +119,12 @@ export class LineChart {
     if (this.tableWrap.open) this.renderTable();
   }
 
+  /** Faint full-length curves drawn under the live lines (e.g. where each line is heading). */
+  setGhosts(series: Series[]): void {
+    this.ghosts = series;
+    this.renderGhosts();
+  }
+
   setCursor(x: number | null): void {
     this.cursorX = x;
     this.renderOverlay();
@@ -139,7 +148,14 @@ export class LineChart {
     this.svg.setAttribute('width', String(this.w));
     this.svg.setAttribute('height', String(this.h));
     this.renderGrid();
+    this.renderGhosts();
     this.renderLines();
+  }
+
+  private renderGhosts(): void {
+    this.gGhost.replaceChildren(
+      ...this.ghosts.map((s) => svgEl('path', { class: 'chart-ghost', d: this.pathFor(s.points), stroke: s.color })),
+    );
   }
 
   private renderGrid(): void {
