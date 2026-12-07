@@ -366,7 +366,7 @@ export function simulateDish(config: DishConfig, params: ModelParams = DEFAULT_P
 export type ExtraMode = 'upside-down' | 'backup' | 'too-fast' | 'too-slow';
 
 export const EXTRA_MODES: Record<ExtraMode, { label: string; short: string; setup: DishSetup }> = {
-  'upside-down': { label: 'Upside-down (arrow points up)', short: 'Upside-down', setup: { kind: 'still', tiltDeg: 180 } },
+  'upside-down': { label: 'Turned upside-down', short: 'Upside-down', setup: { kind: 'still', tiltDeg: 180 } },
   backup: { label: 'Backup copy of dish #1', short: 'Backup', setup: { kind: 'still', tiltDeg: 0 } },
   'too-fast': { label: 'Clinostat spinning too fast (120 RPM)', short: 'Too fast', setup: { kind: 'clinostat', rpm: 120 } },
   'too-slow': { label: 'Clinostat way too slow (1 turn every 6 h)', short: 'Too slow', setup: { kind: 'clinostat', rpm: 1 / 360 } },

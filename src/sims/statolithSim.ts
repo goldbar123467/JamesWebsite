@@ -78,7 +78,7 @@ export function statolithMarkup(): string {
       <p>The clinostat has to turn <strong>fast enough</strong> that “down” changes before the statoliths can settle, but <strong>slow enough</strong> that the spinning doesn’t create its own push. Spin too fast and centrifugal force acts like a fake gravity, pulling everything toward the edge of the dish.</p>
       <dl class="readouts readouts-row">
         <div><dt>One turn takes</dt><dd data-out="turn">5.0 s</dd></div>
-        <div><dt>Fake gravity at dish edge</dt><dd data-out="centri">0.72%</dd></div>
+        <div><dt>Fake gravity at edge</dt><dd data-out="centri">0.72%</dd></div>
         <div><dt>Verdict</dt><dd><span class="verdict" data-out="verdict" data-tone="good">In the target zone</span></dd></div>
       </dl>
       <p class="verdict-detail" data-out="verdictDetail"></p>
@@ -268,7 +268,7 @@ export function initStatolithSim(): void {
         const x = col * pitchX + offset;
         const y = row * pitchY;
         const d = Math.hypot(x / pitchX, y / pitchY);
-        const a = Math.max(0, 0.2 - d * 0.07);
+        const a = Math.max(0, 0.36 - d * 0.085);
         if (a <= 0.01) continue;
         ctx.strokeStyle = `rgba(94,240,138,${a})`;
         ctx.fillStyle = `rgba(94,240,138,${a * 0.18})`;

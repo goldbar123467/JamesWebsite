@@ -60,7 +60,7 @@ export function orbitSimMarkup(): string {
         <button class="chip" data-preset="25500">Escape!</button>
       </div>
       <button class="btn btn-primary btn-block" data-launch>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c2-6 7-11 14-14-3 7-8 12-14 14zm3-3l-3 3m9-9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c2.8 2.2 4.3 5.6 4.3 9.3l-1.8 4.2h-5l-1.8-4.2c0-3.7 1.5-7.1 4.3-9.3z"/><circle cx="12" cy="9.5" r="1.7"/><path d="M8.6 13.6 6 16.5l.6 3 3-2M15.4 13.6l2.6 2.9-.6 3-3-2M10.8 19.5 12 22l1.2-2.5"/></svg>
         Launch
       </button>
       <dl class="readouts">
@@ -90,14 +90,14 @@ export function initOrbitSim(): void {
     yLabel: 'Gravity (% of ground)',
     xMin: 0,
     xMax: 2000,
-    yMin: 50,
+    yMin: 0,
     yMax: 100,
     xTicks: [0, 500, 1000, 1500, 2000],
-    yTicks: [50, 75, 100],
+    yTicks: [0, 50, 100],
     xFormat: (v) => fmt(v),
     yFormat: (v) => `${fmt(v)}%`,
     valueFormat: (v) => `${v.toFixed(1)}%`,
-    height: 170,
+    height: 160,
     markerLabel: (x, y) => `${fmt(x)} km → ${y.toFixed(1)}%`,
   });
   const gPts = Array.from({ length: 41 }, (_, i) => ({ x: i * 50, y: gravityFractionAtAltitude(i * 50) * 100 }));

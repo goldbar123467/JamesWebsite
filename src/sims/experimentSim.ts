@@ -23,6 +23,8 @@ import { formatRpm, rpmToSlider, sliderToRpm } from './statolithSim';
 
 export const DISH_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05'];
 const HOURS = DEFAULT_PARAMS.hours;
+/** #1 is drawn wider underneath so #2 stays visible where they overlap; #4 is dashed. */
+const LINE_STYLE: { width?: number; dash?: string }[] = [{ width: 5 }, {}, {}, { dash: '7 5' }];
 
 export function experimentMarkup(): string {
   const extraOptions = (Object.keys(EXTRA_MODES) as ExtraMode[])
@@ -32,17 +34,18 @@ export function experimentMarkup(): string {
     <article class="dish-card" data-dish="${i}" style="--dish:${DISH_COLORS[i]}">
       <header class="dish-head">
         <span class="dish-num">#${i + 1}</span>
-        <h3 class="dish-name"></h3>
+        <h3 class="dish-name"><span data-s="name"></span><small data-s="sub"></small></h3>
       </header>
       <div class="dish-stage"><canvas class="dish-canvas" aria-label="Petri dish ${i + 1}"></canvas></div>
       <dl class="dish-stats">
         <div><dt>Sprouted</dt><dd data-s="germ">0/9</dd></div>
         <div><dt>Avg root</dt><dd data-s="len">0 mm</dd></div>
-        <div class="span2"><dt>Roots pointing the same way</dt><dd><span class="meter meter-sm"><i data-s="agreeBar"></i></span><b data-s="agree">—</b></dd></div>
+        <div class="span2"><dt>Same direction</dt><dd><span class="meter meter-sm"><i data-s="agreeBar"></i></span><b data-s="agree">—</b></dd></div>
       </dl>
     </article>`;
   return `
   <div class="experiment reveal" id="experiment-sim">
+    <p class="exp-badge"><span class="sim-pill">Simulation</span>A computer model of my four dishes, not my real measurements.</p>
     <div class="exp-controls">
       <div class="exp-transport">
         <button class="btn btn-primary btn-icon" data-act="play" aria-label="Play">
@@ -89,12 +92,12 @@ export function experimentMarkup(): string {
           </label>
           <label class="field field-check">
             <input type="checkbox" data-in="light" />
-            <span><strong>Light from one side</strong><br /><span class="field-hint">What if the light wasn’t even? (Step 3: use even light)</span></span>
+            <span><strong>Light from one side</strong><br /><span class="field-hint">What if the light wasn’t even? My real setup uses even light.</span></span>
           </label>
           <div class="field">
             <span class="field-label">Seeds</span>
             <button class="btn btn-ghost" data-act="reseed">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM14 4l6 6M20 4l-6 6M4 14l6 6M10 14l-6 6"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
               Plant new seeds
             </button>
             <span class="field-hint">Every seed is a little different. Run it again!</span>
@@ -103,6 +106,8 @@ export function experimentMarkup(): string {
       </details>
     </div>
     <div class="dish-grid">${[0, 1, 2, 3].map(dishCard).join('')}</div>
+    <p class="dish-key"><span><span class="k-g" aria-hidden="true">g ↓</span>Orange arrow: real gravity, always straight down.</span><span><span class="k-n" aria-hidden="true">1</span>The number on each dish shows which way up it is.</span></p>
+    <div class="exp-legend" data-out="legend"></div>
     <div class="exp-charts">
       <div class="chart-card"><h4>Average root length</h4><div data-chart="len"></div></div>
       <div class="chart-card"><h4>Roots pointing the same way</h4><div data-chart="agree"></div></div>
@@ -154,7 +159,6 @@ export function initExperimentSim(): void {
     xTicks: [0, 20, 40, 60, 80],
     yTicks: [0, 10, 20, 30, 40],
     valueFormat: (v) => `${v.toFixed(1)} mm`,
-    legend: true,
     height: 220,
   });
   const agreeChart = new LineChart($('[data-chart="agree"]', root), {
@@ -169,7 +173,6 @@ export function initExperimentSim(): void {
     yTicks: [0, 25, 50, 75, 100],
     yFormat: (v) => `${v}%`,
     valueFormat: (v) => `${Math.round(v)}%`,
-    legend: true,
     height: 220,
   });
 
@@ -177,12 +180,16 @@ export function initExperimentSim(): void {
     runs = simulateAll(makeDishes(rpm, extra), { ...DEFAULT_PARAMS, seed, sideLight: lightIn.checked });
     runs.forEach((r, i) => {
       const su = r.config.setup;
-      $('.dish-name', dishes[i].card).textContent =
-        su.kind === 'clinostat' && i === 2 ? `${r.config.short} · ${su.rpm > 0 ? formatRpm(su.rpm) : 'off'}` : r.config.short;
+      // "Extra · Upside-down" → name "Upside-down", small line "Extra"
+      const [pre, post] = r.config.short.split(' · ');
+      $('[data-s="name"]', dishes[i].card).textContent = post ?? pre;
+      $('[data-s="sub"]', dishes[i].card).textContent =
+        su.kind === 'clinostat' && i === 2 ? (su.rpm > 0 ? formatRpm(su.rpm) : 'switched off') : post ? `${pre} dish` : '';
     });
+    renderLegend();
     renderMarks();
     const ghost = (pick: (s: DishRun['samples'][number]) => number): Series[] =>
-      runs.map((r, i) => ({ id: `g${i}`, name: '', color: DISH_COLORS[i], points: r.samples.map((s) => ({ x: s.t, y: pick(s) })) }));
+      runs.map((r, i) => ({ id: `g${i}`, name: '', color: DISH_COLORS[i], ...LINE_STYLE[i], points: r.samples.map((s) => ({ x: s.t, y: pick(s) })) }));
     lenChart.setGhosts(ghost((s) => s.meanRootMm));
     agreeChart.setGhosts(ghost((s) => s.agreement * 100));
     updateCharts();
@@ -190,20 +197,33 @@ export function initExperimentSim(): void {
     loop.redraw();
   };
 
+  const legendEl = $('[data-out="legend"]', root);
+  const renderLegend = (): void => {
+    legendEl.innerHTML =
+      runs
+        .map((r, i) => {
+          const st = LINE_STYLE[i];
+          return `<span class="lg-item"><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="2" y1="5" x2="26" y2="5" stroke="${DISH_COLORS[i]}" stroke-width="${st.width ?? 2.5}" stroke-dasharray="${st.dash ?? ''}" stroke-linecap="round"/></svg>#${i + 1} ${esc(r.config.short)}</span>`;
+        })
+        .join('') +
+      `<span class="lg-item lg-ghost"><svg viewBox="0 0 28 10" aria-hidden="true"><line x1="2" y1="5" x2="26" y2="5" stroke="#9fb4cf" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/></svg>Dotted: the rest of the run</span>`;
+  };
+
   const renderMarks = (): void => {
     const marks = $('.scrub-marks', root);
     marks.replaceChildren();
     const firstRoot = Math.min(...runs.flatMap((r) => r.plants.map((p) => p.germH)));
-    const add = (h: number, label: string): void => {
+    const add = (h: number, label: string, short: string): void => {
       const m = document.createElement('span');
       m.style.left = `${(h / HOURS) * 100}%`;
       m.title = label;
       m.dataset.label = label;
+      m.dataset.short = short;
       marks.appendChild(m);
     };
-    add(firstRoot, 'First roots');
+    add(firstRoot, 'First roots', 'Roots');
     const turn = runs[1]?.turnAtH;
-    if (turn !== null && turn !== undefined) add(turn, 'Dish #2 turned');
+    if (turn !== null && turn !== undefined) add(turn, 'Dish #2 turned', '#2 turned');
   };
 
   const seriesFor = (pick: (s: DishRun['samples'][number]) => number): Series[] =>
@@ -211,6 +231,7 @@ export function initExperimentSim(): void {
       id: String(i),
       name: `#${i + 1} ${r.config.short}`,
       color: DISH_COLORS[i],
+      ...LINE_STYLE[i],
       points: r.samples.filter((s) => s.t <= t + 1e-6).map((s) => ({ x: s.t, y: pick(s) })),
     }));
 
@@ -320,10 +341,12 @@ export function initExperimentSim(): void {
     ctx.strokeStyle = 'rgba(255,181,71,0.85)';
     ctx.fillStyle = 'rgba(255,181,71,0.85)';
     ctx.lineWidth = 2;
-    arrow(ctx, w - 18, cy - 18, w - 18, cy + 22, 8);
-    ctx.font = '700 14px "Barlow Condensed", system-ui, sans-serif';
+    // top-right corner, clear of the dish rim
+    arrow(ctx, w - 14, 8, w - 14, 42, 8);
+    ctx.font = '700 15px "Barlow Condensed", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('g', w - 18, cy - 27);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('g', w - 27, 20);
 
     if (lightIn.checked) {
       const lg = ctx.createLinearGradient(0, 0, w * 0.45, 0);
@@ -354,22 +377,11 @@ export function initExperimentSim(): void {
     ctx.arc(0, 0, R + 5, 0, Math.PI * 2);
     ctx.stroke();
 
-    // arrow marked on the back of the dish (dish "down")
-    ctx.strokeStyle = 'rgba(255,181,71,0.45)';
-    ctx.fillStyle = 'rgba(255,181,71,0.45)';
-    ctx.lineWidth = 3;
-    arrow(ctx, 0, R * 0.55, 0, R * 0.86, 10);
-    if (setup.kind === 'turn90' && run.turnAtH !== null && t >= run.turnAtH) {
-      // the new "down" drawn after turning
-      ctx.strokeStyle = 'rgba(255,181,71,0.8)';
-      ctx.fillStyle = 'rgba(255,181,71,0.8)';
-      arrow(ctx, R * 0.55, 0, R * 0.86, 0, 10);
-    }
-    // dish number written on the dish
+    // dish number written on the lid: shows which way up the dish is
     ctx.save();
-    ctx.translate(0, -R * 0.78);
-    ctx.fillStyle = 'rgba(230,240,255,0.55)';
-    ctx.font = `700 ${Math.round(R * 0.16)}px "Barlow Condensed", system-ui, sans-serif`;
+    ctx.translate(0, -R * 0.74);
+    ctx.fillStyle = 'rgba(230,240,255,0.72)';
+    ctx.font = `700 ${Math.max(14, Math.round(R * 0.22))}px "Barlow Condensed", system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(i + 1), 0, 0);
@@ -516,9 +528,9 @@ export function initExperimentSim(): void {
           io.disconnect();
         }
       },
-      { threshold: 0, rootMargin: '0px 0px -30% 0px' },
+      { threshold: 0, rootMargin: '0px 0px -20% 0px' },
     );
-    io.observe($('.dish-grid', root));
+    io.observe(root);
   }
 }
 

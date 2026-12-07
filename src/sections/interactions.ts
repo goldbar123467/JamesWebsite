@@ -177,10 +177,25 @@ const shareUrl = (): string => site.publicUrl || `${location.origin}${location.p
 
 export function initShareAndKiosk(): void {
   const dialog = $<HTMLDialogElement>('#share-dialog');
-  const qrOpts = { margin: 1, color: { dark: '#02060f', light: '#e8f3ff' } };
+  // pure white with a 4-module quiet zone scans most reliably
+  const qrOpts = { margin: 4, color: { dark: '#02060f', light: '#ffffff' } };
+  // A QR code is pointless on the phone you're already holding: use the phone's own share sheet there.
+  const touchOnly = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
+  const nativeShare = touchOnly && typeof navigator.share === 'function';
+  if (nativeShare) {
+    $$<HTMLElement>('[data-act="share"]').forEach((b) => {
+      b.innerHTML = b.classList.contains('icon-btn') ? icon('share') : `${icon('share')}Share`;
+      b.setAttribute('aria-label', 'Share this page');
+      b.title = 'Share';
+    });
+  }
   $$('[data-act="share"]').forEach((b) =>
     b.addEventListener('click', async () => {
       const url = shareUrl();
+      if (nativeShare) {
+        navigator.share({ title: document.title, url }).catch(() => undefined);
+        return;
+      }
       $('[data-out="url"]', dialog).textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
       $('[data-out="localWarn"]', dialog).hidden = !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(new URL(url).hostname);
       await QRCode.toCanvas($<HTMLCanvasElement>('canvas.qr', dialog), url, { ...qrOpts, width: 280 });

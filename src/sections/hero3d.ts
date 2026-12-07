@@ -358,6 +358,8 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
   let useBloom = true;
 
   let layoutWide = true;
+  let baseY = 0.5;
+  const tmpCam = new THREE.PerspectiveCamera(48, 1, 0.1, 400);
   const resize = (): void => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -366,14 +368,31 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
     composer.setPixelRatio(pixelRatio);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    layoutWide = w / h > 1.05;
+    layoutWide = w > 860 && w / h > 1.05;
     if (layoutWide) {
-      rig.position.set(Math.min(6.8, 2.9 + camera.aspect * 1.75), 0.5, 0);
+      baseY = 0.5;
+      rig.position.set(Math.min(6.8, 2.9 + camera.aspect * 1.75), baseY, 0);
       rig.scale.setScalar(0.9);
     } else {
-      rig.position.set(0, 3.2, -3);
-      rig.scale.setScalar(0.72);
+      // Phones and tablets: pin the dish to the top of the hero at a fixed size so the
+      // gravity switch (placed by CSS with the same numbers) sits right underneath it.
+      const r = Math.min(150, w * 0.24);
+      const cy = 82 + r;
+      const ppu = h / (2 * 16 * Math.tan(THREE.MathUtils.degToRad(24)));
+      baseY = 0.6 - 16 / 13 + (h / 2 - cy) / ppu;
+      rig.position.set(0, baseY, -3);
+      rig.scale.setScalar(r / (DISH_R * ppu));
     }
+    // Tell the page where the dish is, so the gravity switch can sit under it.
+    tmpCam.aspect = camera.aspect;
+    tmpCam.position.set(0, 0.6, 13);
+    tmpCam.lookAt(lookAt);
+    tmpCam.updateProjectionMatrix();
+    tmpCam.updateMatrixWorld();
+    const c = rig.position.clone().project(tmpCam);
+    const b = rig.position.clone().add(new THREE.Vector3(0, -DISH_R * rig.scale.x, 0)).project(tmpCam);
+    host.style.setProperty('--dish-x', `${((c.x + 1) / 2) * w}px`);
+    host.style.setProperty('--dish-bottom', `${((1 - b.y) / 2) * h}px`);
   };
   resize();
   new ResizeObserver(resize).observe(host);
@@ -429,7 +448,7 @@ export function initHero(canvas: HTMLCanvasElement, host: HTMLElement): HeroScen
       setGrowth(14 + Math.max(0, time - growStart) * 6);
       const a = time * 0.6;
       sat.position.set(Math.cos(a) * 3.25, Math.sin(a) * 3.25, 0).applyEuler(ring.rotation);
-      rig.position.y = (layoutWide ? 0.5 : 3.2) + Math.sin(time * 0.6) * 0.15;
+      rig.position.y = baseY + Math.sin(time * 0.6) * (layoutWide ? 0.15 : 0.06);
       rig.rotation.y = -0.35 + pointer.x * 0.25;
       rig.rotation.x = -0.08 + pointer.y * 0.12;
       camera.position.x += (pointer.x * 1.1 - camera.position.x) * Math.min(1, dt * 2);

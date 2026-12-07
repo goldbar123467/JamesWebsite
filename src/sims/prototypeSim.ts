@@ -22,6 +22,8 @@ const DISH_PX = 112;
 
 interface Part {
   id: string;
+  /** short name for the part buttons on phones */
+  short: string;
   n: number;
   title: string;
   text: string;
@@ -30,13 +32,13 @@ interface Part {
 }
 
 const PARTS: Part[] = [
-  { id: 'arduino', n: 1, x: 158, y: 292, title: 'Arduino-compatible board', text: 'The brain. About 50 times a second it reads the knob and tells the servo how fast to turn.' },
-  { id: 'breadboard', n: 2, x: 560, y: 470, title: 'Breadboard', text: 'Connects the parts without soldering. The long + and − rails carry 5 V power and ground (GND) to everything.' },
-  { id: 'pot', n: 3, x: 498, y: 380, title: 'Potentiometer (10 kΩ)', text: 'The speed knob. It’s a variable resistor: turning it changes the voltage on pin A0 from 0 V to 5 V, which the Arduino reads as a number from 0 to 1023.' },
-  { id: 'servo', n: 4, x: 812, y: 252, title: 'Continuous-rotation servo', text: 'A motor that can spin all the way around. The length of each control pulse sets the speed: 1500 µs means stop, a little longer means a slow turn.' },
-  { id: 'dish', n: 5, x: 628, y: 112, title: 'Petri dish #3', text: 'Taped to the servo horn. It turns about 10–15 times a minute, so the seeds never feel gravity from one direction for long.' },
-  { id: 'stand', n: 6, x: 900, y: 438, title: 'Support stand', text: 'Holds the motor sideways and high enough that the dish clears the table.' },
-  { id: 'usb', n: 7, x: 24, y: 292, title: 'USB cable', text: 'Uploads the code and powers the board. With this website it can also stream live speed readings from the real clinostat.' },
+  { id: 'arduino', short: 'Arduino', n: 1, x: 158, y: 292, title: 'Arduino-compatible board', text: 'The brain. About 50 times a second it reads the knob and tells the servo how fast to turn.' },
+  { id: 'breadboard', short: 'Breadboard', n: 2, x: 560, y: 470, title: 'Breadboard', text: 'Connects the parts without soldering. The long + and − rails carry 5\u00a0V power and ground (GND) to everything.' },
+  { id: 'pot', short: 'Speed knob', n: 3, x: 498, y: 380, title: 'Potentiometer (10\u00a0kΩ)', text: 'The speed knob. It’s a variable resistor: turning it changes the voltage on pin A0 from 0\u00a0V to 5\u00a0V, which the Arduino reads as a number from 0\u00a0to\u00a01023.' },
+  { id: 'servo', short: 'Servo motor', n: 4, x: 812, y: 252, title: 'Continuous-rotation servo', text: 'A motor that can spin all the way around. The length of each control pulse sets the speed: 1500\u00a0µs means stop, a little longer means a slow turn.' },
+  { id: 'dish', short: 'Dish', n: 5, x: 628, y: 112, title: 'Petri dish #3', text: 'Taped to the servo horn. It turns about 10–15 times a minute, so the seeds never feel gravity from one direction for long.' },
+  { id: 'stand', short: 'Stand', n: 6, x: 900, y: 438, title: 'Support stand', text: 'Holds the motor sideways and high enough that the dish clears the table.' },
+  { id: 'usb', short: 'USB cable', n: 7, x: 24, y: 292, title: 'USB cable', text: 'Uploads the code and powers the board. With this website it can also stream live speed readings from the real clinostat.' },
 ];
 
 interface Wire {
@@ -49,14 +51,14 @@ interface Wire {
 }
 
 const WIRES: Wire[] = [
-  { id: 'w5v', color: '#ef4444', from: 'Arduino 5V', to: 'Breadboard + rail', why: 'Power for the knob and the servo', d: 'M118 437 C118 494 296 500 302 420 C306 372 314 340 334 340' },
-  { id: 'wgnd', color: '#4b5563', from: 'Arduino GND', to: 'Breadboard − rail', why: 'Ground: completes every circuit', d: 'M138 437 C138 508 288 514 292 420 C296 378 310 354 334 354' },
-  { id: 'wp1', color: '#ef4444', from: 'Potentiometer outer pin', to: '+ rail (5V)', why: 'Top of the knob’s voltage range', d: 'M436 432 C410 438 394 384 400 340' },
-  { id: 'wp3', color: '#4b5563', from: 'Potentiometer other outer pin', to: '− rail (GND)', why: 'Bottom of the knob’s voltage range', d: 'M464 432 C490 438 506 392 500 354' },
-  { id: 'wa0', color: '#facc15', from: 'Potentiometer middle pin', to: 'Arduino A0', why: 'The knob’s voltage, read as 0–1023', d: 'M450 432 C452 522 214 524 200 437' },
-  { id: 'wsig', color: '#fb923c', from: 'Servo orange (signal)', to: 'Arduino pin 8', why: 'Speed pulses from the Arduino', d: 'M782 224 C832 262 812 420 702 446 C606 468 566 292 470 282 C344 268 212 254 190 313' },
-  { id: 'wsv', color: '#dc2626', from: 'Servo red (power)', to: 'Breadboard 5V', why: 'Power for the motor', d: 'M782 229 C826 268 806 424 696 450 C626 468 592 362 552 340' },
-  { id: 'wsg', color: '#92400e', from: 'Servo brown (ground)', to: 'Breadboard GND', why: 'Ground for the motor', d: 'M782 234 C820 274 800 428 690 454 C630 472 604 384 552 354' },
+  { id: 'w5v', color: '#ef4444', from: 'Arduino 5V', to: 'Breadboard\u00a0+\u00a0rail', why: 'Power for the knob and the servo', d: 'M118 437 C118 494 296 500 302 420 C306 372 314 340 334 340' },
+  { id: 'wgnd', color: '#4b5563', from: 'Arduino GND', to: 'Breadboard\u00a0−\u00a0rail', why: 'Ground: completes every circuit', d: 'M138 437 C138 508 288 514 292 420 C296 378 310 354 334 354' },
+  { id: 'wp1', color: '#ef4444', from: 'Potentiometer outer pin', to: '+\u00a0rail\u00a0(5V)', why: 'Top of the knob’s voltage range', d: 'M436 432 C410 438 394 384 400 340' },
+  { id: 'wp3', color: '#4b5563', from: 'Potentiometer other outer pin', to: '−\u00a0rail\u00a0(GND)', why: 'Bottom of the knob’s voltage range', d: 'M464 432 C490 438 506 392 500 354' },
+  { id: 'wa0', color: '#facc15', from: 'Potentiometer middle pin', to: 'Arduino\u00a0A0', why: 'The knob’s voltage, read as 0–1023', d: 'M450 432 C452 522 214 524 200 437' },
+  { id: 'wsig', color: '#fb923c', from: 'Servo orange (signal)', to: 'Arduino\u00a0pin\u00a08', why: 'Speed pulses from the Arduino', d: 'M782 224 C832 262 812 420 702 446 C606 468 566 292 470 282 C344 268 212 254 190 313' },
+  { id: 'wsv', color: '#dc2626', from: 'Servo red (power)', to: 'Breadboard\u00a05V', why: 'Power for the motor', d: 'M782 229 C826 268 806 424 696 450 C626 468 592 362 552 340' },
+  { id: 'wsg', color: '#92400e', from: 'Servo brown (ground)', to: 'Breadboard\u00a0GND', why: 'Ground for the motor', d: 'M782 234 C820 274 800 428 690 454 C630 472 604 384 552 354' },
 ];
 
 function organPath(o: Organ, n: number, k: number): string {
@@ -97,7 +99,7 @@ function twinSvg(): string {
   const pins = (y: number, x0: number, n: number): string =>
     Array.from({ length: n }, (_, i) => `<rect x="${x0 + i * 10}" y="${y}" width="5" height="5" rx="1" class="tw-pin"/>`).join('');
   return `
-  <svg class="twin" viewBox="-10 78 970 412" role="img" aria-labelledby="twin-title">
+  <svg class="twin" viewBox="-10 78 970 434" role="img" aria-labelledby="twin-title">
     <title id="twin-title">Interactive diagram of the clinostat: Arduino board, breadboard with a speed knob, and a servo motor turning a petri dish on a stand</title>
     <defs>
       <radialGradient id="tw-agar" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="rgba(236,232,190,0.34)"/><stop offset="1" stop-color="rgba(200,214,160,0.14)"/></radialGradient>
@@ -105,7 +107,7 @@ function twinSvg(): string {
       <linearGradient id="tw-table" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgba(56,140,255,0.10)"/><stop offset="1" stop-color="rgba(56,140,255,0)"/></linearGradient>
       <filter id="tw-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
-    <rect x="-10" y="472" width="970" height="18" fill="url(#tw-table)"/>
+    <rect x="-10" y="472" width="970" height="40" fill="url(#tw-table)"/>
     <line x1="-10" x2="960" y1="472" y2="472" stroke="rgba(120,190,255,0.25)"/>
 
     <!-- stand -->
@@ -211,7 +213,8 @@ function highlightCode(src: string): string {
     .split('\n')
     .map((line) => {
       const out: string[] = [];
-      const re = /(\/\/.*$|\/\*.*?\*\/|^\s*\*.*$|^\s*\/\*.*$|"(?:[^"\\]|\\.)*"|#include\s*<[^>]+>|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\w\s]+|\s+)/g;
+      // the final \w+ catches tokens like "5V" so no characters are ever skipped
+      const re = /(\/\/.*$|\/\*.*?\*\/|^\s*\*.*$|^\s*\/\*.*$|"(?:[^"\\]|\\.)*"|#include\s*<[^>]+>|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b|[^\w\s]+|\s+|\w+)/g;
       let m: RegExpExecArray | null;
       while ((m = re.exec(line))) {
         const tok = m[0];
@@ -243,37 +246,46 @@ export function prototypeMarkup(): string {
   <div class="proto reveal" id="proto">
     <div class="proto-stage">
       ${twinSvg()}
-      <p class="proto-hint"><span class="pulse" aria-hidden="true"></span><span>Drag or turn the <strong>blue knob</strong> to change the speed. Tap the numbers to learn each part.</span></p>
+      <p class="proto-hint"><span class="pulse" aria-hidden="true"></span><span class="hint-desk">Drag or turn the <strong>blue knob</strong> to change the speed. Click the numbers to learn each part.</span><span class="hint-touch">Slide the <strong>speed knob</strong> below, then tap a part to learn what it does.</span></p>
       <label class="field proto-range">
         <span class="field-label">Speed knob <output data-out="potRange">410</output></span>
         <input type="range" min="0" max="1023" step="1" value="410" data-in="pot" aria-label="Potentiometer speed knob" />
       </label>
+      <div class="part-chips" role="group" aria-label="Parts of the clinostat">
+        ${[...PARTS]
+          .sort((a, b) => a.n - b.n)
+          .map((p) => `<button class="part-chip" data-chip="${p.id}" aria-pressed="${p.id === 'pot'}"><b>${p.n}</b>${esc(p.short)}</button>`)
+          .join('')}
+      </div>
+      <div class="proto-foot">
+        <div class="info-card" aria-live="polite">
+          <span class="info-num" data-out="infoNum">3</span>
+          <div><h4 data-out="infoTitle">${esc(PARTS[2].title)}</h4><p data-out="infoText">${esc(PARTS[2].text)}</p></div>
+        </div>
+        <dl class="readouts readouts-chain">
+          <div><dt>Knob reading (A0)</dt><dd data-out="pot">410</dd></div>
+          <div><dt>Servo pulse</dt><dd data-out="us">1540 µs</dd></div>
+          <div><dt>One turn takes</dt><dd data-out="turn">5.0 s</dd></div>
+        </dl>
+      </div>
     </div>
-    <aside class="proto-side">
+    <div class="proto-cards">
       <div class="gauge-card">
-        <svg class="gauge" viewBox="0 0 200 120" aria-hidden="true">
+        <h3 class="card-label">Dish speed</h3>
+        <svg class="gauge" viewBox="0 0 200 134" aria-hidden="true">
           <path class="gauge-track" d="M20 110 A80 80 0 0 1 180 110"/>
           <path class="gauge-band" data-gauge="band"/>
           <path class="gauge-fill" data-gauge="fill"/>
           <line class="gauge-needle" x1="100" y1="110" x2="100" y2="40" data-gauge="needle"/>
           <circle cx="100" cy="110" r="6" class="gauge-hub"/>
-          <text x="20" y="118" class="gauge-tick" text-anchor="middle">0</text>
-          <text x="180" y="118" class="gauge-tick" text-anchor="middle">30</text>
+          <text x="20" y="132" class="gauge-tick" text-anchor="middle">0</text>
+          <text x="180" y="132" class="gauge-tick" text-anchor="middle">30</text>
         </svg>
         <div class="gauge-read"><strong data-out="rpm">12.0</strong><span>RPM</span></div>
         <span class="verdict" data-out="verdict" data-tone="good">In the target zone</span>
-        <dl class="readouts readouts-row readouts-tight">
-          <div><dt>analogRead(A0)</dt><dd data-out="pot">410</dd></div>
-          <div><dt>Servo pulse</dt><dd data-out="us">1540 µs</dd></div>
-          <div><dt>One turn</dt><dd data-out="turn">5.0 s</dd></div>
-        </dl>
-      </div>
-      <div class="info-card" aria-live="polite">
-        <span class="info-num" data-out="infoNum">3</span>
-        <div><h4 data-out="infoTitle">${esc(PARTS[2].title)}</h4><p data-out="infoText">${esc(PARTS[2].text)}</p></div>
       </div>
       <div class="serial-card">
-        <header><span>Serial monitor</span><span class="live" data-out="live">Simulated</span></header>
+        <header><h3 class="card-label">Serial monitor</h3><span class="live" data-out="live">Simulated</span></header>
         <pre class="serial" data-out="serial" aria-label="Serial output" role="log"></pre>
         <button class="btn btn-ghost btn-block" data-act="serial" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/></svg>
@@ -281,25 +293,23 @@ export function prototypeMarkup(): string {
         </button>
         <p class="serial-note" data-out="serialNote"></p>
       </div>
-    </aside>
+      <div class="tap-card">
+        <h3 class="card-label">Tap-to-measure RPM</h3>
+        <p class="muted">Check the real clinostat: tap each time the dish’s number passes the top.</p>
+        <button class="tap-btn" data-act="tap" aria-label="Tap each time the dish completes a turn"><span>TAP</span><small class="kbd-hint">or press T</small></button>
+        <div class="tap-read"><strong data-out="tapRpm">—</strong><span>RPM</span></div>
+        <p class="tap-status" data-out="tapStatus">Tap at least 3 times.</p>
+        <button class="btn btn-ghost btn-sm" data-act="tapReset">Reset</button>
+      </div>
+    </div>
   </div>
 
-  <div class="proto-row">
-    <div class="wiring-card reveal">
-      <h3>Wiring</h3>
-      <p class="muted">Hover or tap a connection to light up its wire.</p>
-      <ul class="wire-list">
-        ${WIRES.map((w) => `<li data-wire="${w.id}" tabindex="0"><i style="background:${w.color}"></i><span><strong>${esc(w.from)}</strong> → ${esc(w.to)}<small>${esc(w.why)}</small></span></li>`).join('')}
-      </ul>
-    </div>
-    <div class="tap-card reveal">
-      <h3>Tap-to-measure RPM</h3>
-      <p class="muted">Check the real clinostat: tap every time the arrow on the dish passes the top.</p>
-      <button class="tap-btn" data-act="tap" aria-label="Tap each time the dish completes a turn"><span>TAP</span><small>or press T</small></button>
-      <div class="tap-read"><strong data-out="tapRpm">—</strong><span>RPM</span></div>
-      <p class="tap-status" data-out="tapStatus">Tap at least 3 times.</p>
-      <button class="btn btn-ghost btn-sm" data-act="tapReset">Reset</button>
-    </div>
+  <div class="wiring-card reveal">
+    <h3>Wiring</h3>
+    <p class="muted">Hover or tap a connection to light up its wire.</p>
+    <ul class="wire-list">
+      ${WIRES.map((w) => `<li data-wire="${w.id}" tabindex="0"><i style="background:${w.color}"></i><span><strong>${esc(w.from)}</strong> → ${esc(w.to)}<small>${esc(w.why)}</small></span></li>`).join('')}
+    </ul>
   </div>
 
   <div class="code-card reveal">
@@ -310,7 +320,8 @@ export function prototypeMarkup(): string {
         <a class="btn btn-ghost btn-sm" data-act="download" download="clinostat.ino">Download .ino</a>
       </div>
     </header>
-    <pre class="code"><code>${highlightCode(sketchSource)}</code></pre>
+    <pre class="code" id="sketch-code" tabindex="0"><code>${highlightCode(sketchSource)}</code></pre>
+    <button class="btn btn-ghost btn-sm code-more" data-act="code-more" aria-expanded="false" aria-controls="sketch-code">Show all ${sketchSource.trimEnd().split('\n').length} lines</button>
   </div>
   ${photos}`;
 }
@@ -434,7 +445,9 @@ export function initPrototype(): void {
     out('infoText').textContent = p.text;
     $$('.tw-part', svg).forEach((g) => g.classList.toggle('is-active', g.dataset.part === id));
     $$('.tw-hot', svg).forEach((g) => g.classList.toggle('is-active', g.dataset.hot === id));
+    $$('.part-chip', root).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chip === id)));
   };
+  $$<HTMLButtonElement>('.part-chip', root).forEach((b) => b.addEventListener('click', () => showPart(b.dataset.chip!)));
   $$('.tw-hot', svg).forEach((g) => {
     g.addEventListener('click', () => showPart(g.dataset.hot!));
     g.addEventListener('keydown', (e) => {
@@ -469,10 +482,14 @@ export function initPrototype(): void {
     if (lines.length > 7) lines.shift();
     serialPre.textContent = lines.join('\n');
   };
+  // like the Arduino IDE's serial monitor with timestamps switched on
+  const started = performance.now();
   setInterval(() => {
     if (live || document.hidden) return;
     const c = current();
-    pushLine(`pot=${c.pot} us=${c.us} rpm=${c.rpm.toFixed(1)}`);
+    const sec = (performance.now() - started) / 1000;
+    const stamp = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${(sec % 60).toFixed(2).padStart(5, '0')}`;
+    pushLine(`${stamp} -> pot=${c.pot} us=${c.us} rpm=${c.rpm.toFixed(1)}`);
   }, 250);
 
   const serialBtn = $<HTMLButtonElement>('[data-act="serial"]', root);
@@ -483,7 +500,7 @@ export function initPrototype(): void {
     out('serialNote').textContent = 'Plug the Arduino into this computer with USB (running the code below), then connect.';
   } else {
     out('serialNote').textContent = touchOnly
-      ? 'At the fair, the laptop next to my poster is connected to the real clinostat.'
+      ? 'To connect the real clinostat, open this page in Chrome or Edge on a laptop.'
       : 'Tip: open this page in Chrome or Edge on a laptop to connect the real clinostat over USB.';
   }
   let port: SerialPortLike | null = null;
@@ -590,6 +607,13 @@ export function initPrototype(): void {
 
   /* code copy / download */
   const dl = $<HTMLAnchorElement>('[data-act="download"]');
+  const moreBtn = $<HTMLButtonElement>('[data-act="code-more"]');
+  const moreLabel = moreBtn.textContent ?? '';
+  moreBtn.addEventListener('click', () => {
+    const open = moreBtn.closest('.code-card')!.classList.toggle('is-open');
+    moreBtn.setAttribute('aria-expanded', String(open));
+    moreBtn.textContent = open ? 'Show less' : moreLabel;
+  });
   dl.href = URL.createObjectURL(new Blob([sketchSource], { type: 'text/plain' }));
   $('[data-act="copy"]').addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;

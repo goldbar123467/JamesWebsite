@@ -258,6 +258,12 @@ export interface Photo {
 }
 
 export const prototypePhotos: Photo[] = [];
+
+/**
+ * OPTIONAL: where your facts came from, and who helped. Shown in the footer when filled in.
+ * e.g. 'NASA: “What Is Microgravity?”', 'Thanks to Ms. Smith for the agar'
+ */
+export const sources: string[] = [];
 export const resultPhotos: Photo[] = [];
 
 /* ───────────────────────────── CONCLUSION ───────────────────────────── */
@@ -268,14 +274,12 @@ export const resultPhotos: Photo[] = [];
  * rewrite this with your own numbers.
  */
 export const finding = {
-  headline: 'My model supports my hypothesis.',
-  text: 'In normal gravity, {still}% of the roots pointed the same way. On the clinostat, only {clino}% did: the roots wandered in every direction. The dish I turned 90° bent its roots into an L to follow the new “down”, which shows gravity really is what steers them. Next I’m measuring my real dishes the same way to check.',
+  headline: 'What my model suggests so far',
+  text: 'In normal gravity, {still}% of the roots pointed the same way. On the clinostat, only {clino}% did: the roots wandered in every direction. The dish turned 90° bent its roots into an L to follow the new “down”.',
+  caveat: 'The model uses the same rules as my hypothesis, so it can only show what to expect. My real dishes are the real test, and I’m measuring them the same way.',
 };
 
-/** Why it matters (from my poster). */
-export const conclusion =
-  'Growing plants in microgravity presents both intriguing challenges and opportunities, as it offers insights into plant biology and the potential for future space exploration. In the absence of gravity, plants rely more heavily on other environmental cues, such as light, to orient their growth. This unique environment can lead to peculiar adaptations in root and shoot growth, affecting nutrient uptake and overall plant health. However, understanding these adaptations can pave the way for innovations in space agriculture, providing sustainable food sources for long-term missions and colonization efforts. Ultimately, the study of plants in microgravity not only contributes to our knowledge of plant biology but also supports humanity’s aspirations for deep space exploration and habitation.';
-
+/** Why it matters: four short points from my poster's conclusion. */
 export const takeaways = [
   { title: 'Gravity steers growth', text: 'Without a steady “down”, roots lose their main guide.' },
   { title: 'Other cues take over', text: 'Light and touch matter more when gravity can’t be felt.' },

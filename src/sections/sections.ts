@@ -4,7 +4,6 @@
 import {
   abstract,
   background,
-  conclusion,
   finding,
   futureDirections,
   heroSummary,
@@ -16,6 +15,7 @@ import {
   question,
   resultPhotos,
   site,
+  sources,
   takeaways,
 } from '../content';
 import { esc } from '../lib/dom';
@@ -30,6 +30,8 @@ import { statolithMarkup } from '../sims/statolithSim';
 export interface NavItem {
   id: string;
   label: string;
+  /** shown only in the phone/tablet menu (the desktop bar has no room) */
+  menuOnly?: boolean;
 }
 
 export const NAV: NavItem[] = [
@@ -38,6 +40,7 @@ export const NAV: NavItem[] = [
   { id: 'research', label: 'Research' },
   { id: 'clinostat', label: 'Clinostat' },
   { id: 'prototype', label: 'Prototype' },
+  { id: 'materials', label: 'Materials', menuOnly: true },
   { id: 'procedure', label: 'Procedure' },
   { id: 'experiment', label: 'Experiment' },
   { id: 'results', label: 'Results' },
@@ -67,7 +70,7 @@ export function navMarkup(): string {
     </a>
     <nav aria-label="Sections">
       <ul class="nav-links">
-        ${NAV.map((n) => `<li><a href="#${n.id}" data-nav="${n.id}">${esc(n.label)}</a></li>`).join('')}
+        ${NAV.map((n) => `<li${n.menuOnly ? ' class="menu-only"' : ''}><a href="#${n.id}" data-nav="${n.id}">${esc(n.label)}</a></li>`).join('')}
       </ul>
     </nav>
     <div class="nav-actions">
@@ -97,7 +100,7 @@ export function heroMarkup(): string {
       <p class="hero-sub">${esc(site.subtitle)}</p>
       <p class="hero-summary">${esc(heroSummary)}</p>
       <div class="hero-cta">
-        <a class="btn btn-primary btn-lg" href="#experiment">${icon('play')}Watch the experiment</a>
+        <a class="btn btn-primary btn-lg" href="#experiment">${icon('play')}Watch the simulation</a>
         <a class="btn btn-ghost btn-lg" href="#prototype">${icon('chip')}Meet the prototype</a>
       </div>
     </div>
@@ -126,10 +129,10 @@ function abstractSection(): string {
     <div class="abstract-grid">
       <p class="lead reveal">${esc(abstract)}</p>
       <div class="stats reveal">
-        <div class="stat"><span class="stat-val"><span data-count="90">0</span>%</span><span class="stat-label">of Earth’s gravity still pulls on the ISS</span></div>
-        <div class="stat"><span class="stat-val"><span data-count="17500">0</span><small>mph</small></span><span class="stat-label">sideways speed that keeps the ISS “missing” Earth</span></div>
-        <div class="stat"><span class="stat-val">20–25<small>s</small></span><span class="stat-label">of floating per parabolic-flight arc</span></div>
-        <div class="stat"><span class="stat-val">10–15<small>RPM</small></span><span class="stat-label">how fast my clinostat turns the seeds</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="4">0</span></span><span class="stat-label">petri dishes: normal, turned 90°, clinostat and a spare</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="9">0</span></span><span class="stat-label">cress seeds in each dish</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="12">0</span><small>RPM</small></span><span class="stat-label">clinostat speed: one full turn every 5 seconds</span></div>
+        <div class="stat"><span class="stat-val"><span data-count="${DEFAULT_PARAMS.hours}">0</span><small>h</small></span><span class="stat-label">of growing, checked every hour</span></div>
       </div>
     </div>
   </section>`;
@@ -155,8 +158,10 @@ function questionSection(): string {
       <div class="hypo-grid">
         <div class="hypo-card reveal">
           <p class="hypo-if">${esc(hypothesis.ifThen)}</p>
-          <p class="hypo-label">Because</p>
-          <p class="hypo-because">${esc(hypothesis.because)}</p>
+          <div class="hypo-why">
+            <p class="hypo-label">Because</p>
+            <p class="hypo-because">${esc(hypothesis.because)}</p>
+          </div>
         </div>
         <div class="predictions reveal">
           ${hypothesis.predictions
@@ -169,7 +174,7 @@ function questionSection(): string {
             </figure>`;
             })
             .join('')}
-          <p class="fine">Predicted dishes drawn by the computer model (see the Experiment section).</p>
+          <p class="fine">Predicted dishes drawn by the computer model (see the Experiment section). Dish #4 is kept as a spare.</p>
         </div>
       </div>
     </div>
@@ -316,7 +321,7 @@ function procedureSection(): string {
 function experimentSection(): string {
   return `
   <section class="section" id="experiment">
-    ${head('09', 'Simulation', 'Run the Experiment', 'All four dishes from the procedure, as a time-lapse. Dish #2 is turned 90° once its roots reach about 1 cm, just like in Step 3.')}
+    ${head('09', 'Simulation', 'Run the Experiment', 'A computer-simulated time-lapse of all four dishes from my procedure. Dish #2 is turned 90° once its roots reach about 1 cm, just like in Step 3.')}
     ${experimentMarkup()}
   </section>`;
 }
@@ -354,14 +359,18 @@ function resultsSection(): string {
   <section class="section" id="results">
     ${head('10', 'What happened', 'My Results')}
     <div class="results-grid">
-      <div class="observation reveal">
-        <p class="kicker">${icon('sprout')}From my real dishes</p>
-        ${observations.map((o) => `<p class="obs-text">“${esc(o)}”</p>`).join('')}
-        <p class="obs-note">${
+      <div class="observation reveal${measurements.length ? '' : ' is-pending'}">
+        <p class="kicker">${icon('ruler')}My real dishes</p>
+        ${
           measurements.length
-            ? 'My measured root lengths and directions are below.'
-            : 'The real dishes are on display with my poster. My measured root lengths and directions will be added here.'
-        }</p>
+            ? '<p class="obs-note">My measured root lengths and directions are below.</p>'
+            : `<p class="obs-status">Measuring now</p>
+        <div class="obs-slots">${[0, 1, 2]
+          .map((i) => `<div class="obs-slot" style="--dish:${DISH_COLORS[i]}"><span class="dish-badge">#${i + 1}</span><b>— mm</b><small>— % same way</small></div>`)
+          .join('')}</div>
+        <p class="obs-note">The real dishes are on display with my poster. Their numbers go here once I’ve measured them.</p>`
+        }
+        ${observations.map((o) => `<p class="obs-quote"><span>From my notebook:</span> “${esc(o)}”</p>`).join('')}
       </div>
       <div class="howto reveal">
         <h3>How I measure the dishes</h3>
@@ -376,8 +385,8 @@ function resultsSection(): string {
     ${photos}
     <div class="pred">
       <div class="pred-head reveal">
-        <h3>What my model predicts at hour ${H}</h3>
-        <p class="fine">Computer model, not measurements. <a href="#experiment">Run the simulation</a> to watch them grow.</p>
+        <h3><span class="sim-pill">Model</span>What my model predicts at hour ${H}</h3>
+        <p class="fine">Simulated, not measured. <a href="#experiment">Run the simulation</a> to watch them grow.</p>
       </div>
       <div class="pred-grid">${cards.join('')}</div>
     </div>
@@ -392,16 +401,26 @@ function conclusionSection(): string {
   return `
   <section class="section" id="conclusion">
     ${head('11', 'What it means', 'My Conclusion')}
-    <div class="conclusion-grid">
-      <div class="finding reveal">
-        <p class="finding-head">${esc(finding.headline)}</p>
+    <div class="finding reveal">
+      <div class="finding-body">
+        <p class="finding-head"><span class="sim-pill">Model</span>${esc(finding.headline)}</p>
         <p class="finding-text">${esc(text)}</p>
-        <h3 class="why-head">Why it matters</h3>
-        <p class="why-text">${esc(conclusion)}</p>
+        <p class="finding-caveat">${icon('flask')}<span>${esc(finding.caveat)}</span></p>
       </div>
-      <div class="takeaways">
-        ${takeaways.map((t, i) => `<article class="takeaway reveal" style="--d:${i * 80}ms"><span class="takeaway-n">${i + 1}</span><div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></div></article>`).join('')}
-      </div>
+      <figure class="finding-fig">
+        <figcaption>Roots pointing the same way at hour ${DEFAULT_PARAMS.hours}</figcaption>
+        ${runs
+          .slice(0, 3)
+          .map(
+            (r, i) =>
+              `<div class="fb" style="--dish:${DISH_COLORS[i]};--v:${pct(i)}%"><span><b class="dish-badge">#${i + 1}</b>${esc(r.config.short)}</span><strong>${pct(i)}%</strong><i aria-hidden="true"></i></div>`,
+          )
+          .join('')}
+      </figure>
+    </div>
+    <h3 class="sub-head reveal">Why it matters</h3>
+    <div class="takeaways">
+      ${takeaways.map((t, i) => `<article class="takeaway reveal" style="--d:${i * 80}ms"><span class="takeaway-n">${i + 1}</span><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></article>`).join('')}
     </div>
   </section>`;
 }
@@ -439,6 +458,7 @@ export function footerMarkup(): string {
       <div>
         <p class="footer-title">${esc(site.title)}</p>
         <p class="muted">${esc(site.projectLabel)} by ${esc(site.student.replace(/\.$/, ''))}. ${esc(site.subtitle)}.</p>
+        ${sources.length ? `<p class="footer-sources"><strong>Sources &amp; thanks:</strong> ${sources.map(esc).join(' · ')}</p>` : ''}
       </div>
       <div class="footer-actions">
         <button class="btn btn-ghost btn-sm" data-act="share">${icon('qr')}QR code</button>

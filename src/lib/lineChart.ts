@@ -10,6 +10,10 @@ export interface Series {
   name: string;
   color: string;
   points: Point[];
+  /** optional SVG dash pattern, so a series is told apart without color */
+  dash?: string;
+  /** optional line width (draw a wider line first so an overlapping one stays visible) */
+  width?: number;
 }
 
 export interface LineChartOptions {
@@ -154,7 +158,11 @@ export class LineChart {
 
   private renderGhosts(): void {
     this.gGhost.replaceChildren(
-      ...this.ghosts.map((s) => svgEl('path', { class: 'chart-ghost', d: this.pathFor(s.points), stroke: s.color })),
+      ...this.ghosts.map((s) => {
+        const el = svgEl('path', { class: 'chart-ghost', d: this.pathFor(s.points), stroke: s.color });
+        if (s.width) el.style.strokeWidth = String(Math.max(1.5, s.width - 1));
+        return el;
+      }),
     );
   }
 
@@ -226,6 +234,8 @@ export class LineChart {
       }
       path.setAttribute('d', this.pathFor(s.points));
       path.setAttribute('stroke', s.color);
+      path.style.strokeDasharray = s.dash ?? '';
+      path.style.strokeWidth = s.width ? String(s.width) : '';
       const last = [...s.points].reverse().find((p) => Number.isFinite(p.y));
       if (last && dot) {
         dot.setAttribute('cx', this.sx(last.x).toFixed(1));
@@ -257,7 +267,8 @@ export class LineChart {
           const anchorRight = px > this.w * 0.7;
           const t = svgEl('text', {
             x: px + (anchorRight ? -10 : 10),
-            y: Math.max(M.top + 12, py - 10),
+            // stay below any band label at the top of the plot
+            y: Math.max(M.top + 34, py - 12),
             class: 'chart-marker-label',
             'text-anchor': anchorRight ? 'end' : 'start',
           });
