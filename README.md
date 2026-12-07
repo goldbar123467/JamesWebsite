@@ -76,6 +76,10 @@ export const prototypePhotos: Photo[] = [
 
 Use `prototypePhotos` for the build and `resultPhotos` for the dishes. Keep photos under about 500 KB each so the page loads quickly on the fair Wi-Fi.
 
+## Sources and thanks
+
+The footer lists the pages behind the numbers on the site (NASA's microgravity explainer, the NASA Glenn drop tower, the Veggie fact sheet and the Arduino Servo reference). Add the books and websites you actually used for your poster to `sources` in `src/content.ts`, and write one line for `thanks` to credit the people who helped.
+
 ## The Arduino sketch
 
 The code that runs the real clinostat is in `arduino/clinostat/clinostat.ino`. The website shows this same file in the Prototype section, so if you change it, the site updates too.
